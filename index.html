@@ -24,6 +24,10 @@
 <details><summary>Method and limitations</summary><p>Qwen2.5-1.5B-Instruct · SQuAD v2 · 108 completed requests · 1,918 input tokens per point. One warm-up excluded per point. One trial per configuration. The native servers serialized requests. Linux vLLM ran in Docker with isolated prefixes. The model names matched, but the vLLM revision was unavailable. CPU scheduling and output lengths differed. These measurements cannot isolate a batching effect.</p>
 <p>Separately, a repeated prompt with prefix sharing reduced median latency from 5.61 to 3.71 seconds across eight requests per condition.</p></details>
 <a href="cpu-pilot.csv" download>Download measurements ↓</a>
+<h3>How long does the first token take?</h3>
+<p>In a separate vLLM run on the M5, four clients nearly doubled throughput, but each user waited more than twice as long for the first token. Server counters cover 12 prompts per row with no prefix reuse.</p>
+<div class="timing"><table><thead><tr><th>Clients</th><th>Tokens/s</th><th>Mean first token</th><th>Mean time per output token</th></tr></thead><tbody><tr><td>1</td><td>2.605</td><td>2.683 s</td><td>220.8 ms</td></tr><tr><td>2</td><td>3.799</td><td>3.742 s</td><td>299.5 ms</td></tr><tr><td>4</td><td>4.753</td><td>6.531 s</td><td>424.9 ms</td></tr></tbody></table></div>
+<a href="mac-timing.csv" download>Download server timings ↓</a>
 </section>
 <section id="demo"><small>02 &nbsp; / &nbsp; RECORDED DEMO</small><h2>Watch a response stream</h2>
 <p>This real-time replay uses the recorded text and timestamps from a local vLLM API call. First text measures the wait until visible output. The token count comes from the server when generation finishes.</p>
@@ -32,8 +36,8 @@
 <section id="design"><small>03 &nbsp; / &nbsp; ARCHITECTURE</small><h2>Two ways to run the model</h2>
 <h3>Local experiment · measured</h3>
 <div class="flow"><div>Streaming client<em>Python · SQuAD</em></div><span>→</span><div class="split"><div>Docker · vLLM<em>Concurrent requests</em></div><div>macOS · Transformers<em>BF16 or dynamic INT8</em></div></div><span>→</span><div>Run reports<em>Latency · tokens/s</em></div></div>
-<h3>AWS demo · deployment design</h3>
+<h3>AWS demo · smoke test passed</h3>
 <div class="flow"><div>Local browser<em>React playground</em></div><span>→</span><div>SSH tunnel<em>Operator access</em></div><span>→</span><div>EC2 · Mumbai<em>Docker · vLLM</em></div></div>
-<p>Terraform configures a single on-demand instance with a two-hour shutdown timer. The public page serves static files from GitHub Pages. Watching the recording never calls the model.</p>
+<p>An on-demand m7i-flex.large instance in Mumbai served a test request over an SSH connection and returned “Paris” for the capital of France. The verification script then stopped the instance. The performance measurements above come from the Mac. The public page serves static files from GitHub Pages. Watching the recording never calls the model.</p>
 </section></main><footer>Ugendar Kethavath &nbsp; / &nbsp; Applied AI</footer>
 <script src="data.js"></script><script src="chart.js"></script></body></html>
