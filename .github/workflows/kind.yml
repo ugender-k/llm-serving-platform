@@ -1,0 +1,25 @@
+name: Kubernetes integration
+on:
+  push:
+    paths: ['k8s/**', 'ci/**', 'scripts/metrics.sh', 'observability/monitor.yaml', '.github/workflows/kind.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reliability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: inference
+      - run: docker build -t lab-fixture:ci ci/fixture && kind load docker-image lab-fixture:ci --name inference
+      - run: bash ci/kind.sh
+      - if: failure()
+        run: |
+          kubectl -n lab get pods,events,rollouts,analysisruns,hpa
+          kubectl -n lab describe rollout inference || true

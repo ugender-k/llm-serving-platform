@@ -1,0 +1,5 @@
+image: lab-fixture:ci
+monitor: true
+resources:
+  requests: {cpu: 100m, memory: 32Mi}
+  limits: {cpu: 350m, memory: 128Mi}

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Isolated CI cluster only. Do not replace a local model release.
+set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" == true && "$(kubectl config current-context)" == kind-inference ]]
+k() { kubectl --context kind-inference -n lab "$@"; }
+deploy() { helm upgrade --install lab k8s --kube-context kind-inference -n lab -f ci/fixture.yaml "$@"; }
+check_phase() {
+  for _ in {1..90}; do
+    phase=$(k get rollout inference -o jsonpath='{.status.phase}')
+    if [[ "$phase" = "$1" ]]; then return; fi
+    sleep 3
+  done
+  k describe rollout inference
+  return 1
+}
+k create namespace lab
+bash scripts/metrics.sh
+deploy --set autoscale=true
+k rollout status deploy/inference --timeout=180s
+old=$(k get pods -l app=inference -o jsonpath='{.items[0].metadata.uid}')
+bash scripts/failure.sh crash
+k wait pod -l app=inference --for=condition=Ready --timeout=120s
+test "$old" != "$(k get pods -l app=inference -o jsonpath='{.items[0].metadata.uid}')"
+echo "Recovered after pod deletion"
+k port-forward service/inference 18081:8000 > /tmp/lab-forward.log 2>&1 &
+forward=$!
+curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://localhost:18081/load
+k wait deploy/inference --for=jsonpath='{.status.readyReplicas}'=2 --timeout=180s
+k get hpa
+kill "$forward" || true
+echo "Scaled to two ready replicas"
+# Remove the fixture workload before switching controllers to avoid selector overlap.
+k delete hpa/inference deployment/inference --cascade=foreground
+deploy --set canary=true
+check_phase Healthy
+first=$(k get rollout inference -o jsonpath='{.status.stableRS}')
+deploy --set canary=true --set-string releaseId=good
+for _ in {1..60}; do [[ -n "$(k get analysisrun -o name)" ]] && break; sleep 3; done
+check_phase Healthy
+stable=$(k get rollout inference -o jsonpath='{.status.stableRS}')
+test "$first" != "$stable"
+k get analysisruns
+test "$(k get analysisrun -o jsonpath='{.items[0].status.phase}')" = Successful
+deploy --set canary=true --set-string releaseId=broken
+check_phase Degraded
+k get analysisruns
+test "$(k get analysisrun --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].status.phase}')" = Failed
+test "$(k get rollout inference -o jsonpath='{.status.stableRS}')" = "$stable"
+k wait rs/"inference-$stable" --for=jsonpath='{.status.readyReplicas}'=2 --timeout=150s
+echo "Failed metrics gate restored both stable replicas"
+deploy --set canary=true --set-string releaseId=good
+check_phase Healthy
