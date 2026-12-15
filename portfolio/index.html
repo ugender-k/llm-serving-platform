@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qwen on CPU · Ugendar Kethavath</title>
+<meta name="description" content="An Apple M5 inference study comparing vLLM, Transformers and dynamic INT8 with a recorded streaming demo.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><b>Ugendar Kethavath</b><nav><a href="#demo">Demo</a><a href="#design">Architecture</a><a href="https://github.com/ugender-k/llm-serving-platform">GitHub ↗</a></nav></header>
+<main>
+<div class="intro"><small>APPLIED AI &nbsp; / &nbsp; INFERENCE ENGINEERING</small>
+<h1>Serving Qwen<br>on a single CPU</h1>
+<p>How much throughput can concurrent requests buy, and how long does each user wait? I tested three serving configurations on an Apple M5 with 24 GB of unified memory.</p></div>
+<section id="results">
+<small>01 &nbsp; / &nbsp; BENCHMARKS</small>
+<h2>Speed and response time</h2>
+<p>Choose a client count to compare all three configurations. Each point represents 12 requests with the same prompts and a 16-token output cap.</p>
+<div id="controls" role="group" aria-label="Concurrent clients"><button>1 client</button><button>2 clients</button><button>4 clients</button></div>
+<div class="chart" aria-live="polite"></div>
+<noscript>Download the CSV below to read the measurements.</noscript>
+<p>With four clients, vLLM produced 72% more tokens per second than with one. Median response time rose from 5.61 to 13.10 seconds. Native Transformers served a single client in 2.95 seconds at the median.</p>
+<aside><b>Why I’d use native Transformers for this demo</b><br>Dynamic INT8 was fastest, but it continued writing after the answer in two of three short-format checks. Native Transformers and vLLM followed all three instructions. These examples test formatting only.</aside>
+<details><summary>Method and limitations</summary><p>Qwen2.5-1.5B-Instruct · SQuAD v2 · 108 completed requests · 1,918 input tokens per point. One warm-up excluded per point. One trial per configuration. The native servers serialized requests. Linux vLLM ran in Docker with isolated prefixes. The model names matched, but the vLLM revision was unavailable. CPU scheduling and output lengths differed. These measurements cannot isolate a batching effect.</p>
+<p>Separately, a repeated prompt with prefix sharing reduced median latency from 5.61 to 3.71 seconds across eight requests per condition.</p></details>
+<a href="cpu-pilot.csv" download>Download measurements ↓</a>
+</section>
+<section id="demo"><small>02 &nbsp; / &nbsp; RECORDED DEMO</small><h2>Watch a response stream</h2>
+<p>This real-time replay uses the recorded text and timestamps from a local vLLM API call. First text measures the wait until visible output. The token count comes from the server when generation finishes.</p>
+<video controls preload="metadata" playsinline poster="poster.jpg" aria-label="Silent recording of Qwen answering a prompt using the local API" src="demo.mp4"></video>
+<details><summary>Read the prompt and response</summary><p>In two sentences, explain why a streaming chat API can show the first words before the full answer is ready.</p><p id="transcript"></p></details></section>
+<section id="design"><small>03 &nbsp; / &nbsp; ARCHITECTURE</small><h2>Two ways to run the model</h2>
+<h3>Local experiment · measured</h3>
+<div class="flow"><div>Streaming client<em>Python · SQuAD</em></div><span>→</span><div class="split"><div>Docker · vLLM<em>Concurrent requests</em></div><div>macOS · Transformers<em>BF16 or dynamic INT8</em></div></div><span>→</span><div>Run reports<em>Latency · tokens/s</em></div></div>
+<h3>AWS demo · deployment design</h3>
+<div class="flow"><div>Local browser<em>React playground</em></div><span>→</span><div>SSH tunnel<em>Operator access</em></div><span>→</span><div>EC2 · Mumbai<em>Docker · vLLM</em></div></div>
+<p>Terraform configures a single on-demand instance with a two-hour shutdown timer. The public page serves static files from GitHub Pages. Watching the recording never calls the model.</p>
+</section></main><footer>Ugendar Kethavath &nbsp; / &nbsp; Applied AI</footer>
+<script src="data.js"></script><script src="chart.js"></script></body></html>

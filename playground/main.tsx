@@ -46,7 +46,7 @@ function Lab(){
     finally {controller.current=null}
   }
   return <main>
-    <header>◈ &nbsp; LOCAL / QWEN 2.5 · 1.5B <span role="status">{status}</span></header>
+    <header>◈ &nbsp; INFERENCE / QWEN 2.5 · 1.5B <span role="status">{status}</span></header>
     <h1>Inference lab</h1>
     <section>{['First text','Elapsed','Output tokens'].map((label,i)=>
       <div key={label}>{label}<strong>{stats[i]}</strong></div>)}</section>
