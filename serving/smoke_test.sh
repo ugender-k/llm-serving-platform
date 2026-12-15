@@ -1,31 +1,14 @@
 #!/usr/bin/env bash
-# Phase 1 gate check: confirm the containerized server actually answers a
-# real question before moving on to Phase 2 (CI/CD).
-set -euo pipefail
-
-HOST="${1:-localhost}"
-PORT="${2:-8000}"
-BASE="http://${HOST}:${PORT}"
-
-echo "Waiting for ${BASE}/health ..."
-for _ in $(seq 1 60); do
-  if curl -s -o /dev/null -w "%{http_code}" "${BASE}/health" 2>/dev/null | grep -q 200; then
-    echo "Server is up."
-    break
+set -eu
+base="http://${1:-127.0.0.1}:${2:-8000}"
+for i in {1..180}; do
+  if curl -fs --max-time 3 "$base/health" >/dev/null; then
+    curl -fsS --max-time 180 "$base/v1/chat/completions" -H 'Content-Type: application/json' \
+      -d '{"model":"Qwen/Qwen2.5-1.5B-Instruct","messages":[{"role":"user","content":"Capital of France? Answer in one word."}],"max_tokens":16,"temperature":0}' |
+      python3 -c 'import sys,json; s=json.load(sys.stdin)["choices"][0]["message"]["content"]; print(s); sys.exit(0 if "paris" in s.lower() else 1)'
+    exit $?
   fi
-  sleep 2
+  sleep 3
 done
-
-echo "Sending a real test question ..."
-curl -s "${BASE}/v1/chat/completions" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "Qwen/Qwen2.5-1.5B-Instruct",
-    "messages": [
-      {"role": "user", "content": "In one sentence, what is the capital of France and why is it historically significant?"}
-    ],
-    "max_tokens": 100
-  }' | python3 -m json.tool
-
-echo
-echo "If you got a coherent answer above, Phase 1 gate is met."
+echo "Health timeout" >&2
+exit 1

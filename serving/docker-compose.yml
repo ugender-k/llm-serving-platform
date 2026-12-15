@@ -1,16 +1,33 @@
 services:
   llm-server:
     build:
-      context: ..
-      dockerfile: serving/Dockerfile
+      context: .
+      dockerfile: Dockerfile
     image: llm-serving-platform:phase1-cpu
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       # Persist downloaded model weights across container restarts so you're
       # not re-pulling ~3GB from Hugging Face every time you `docker compose up`.
       - hf-cache:/root/.cache/huggingface
     shm_size: "4gb"
 
+    command:
+      - Qwen/Qwen2.5-1.5B-Instruct
+      - --revision
+      - "${REVISION:-main}"
+      - --host
+      - 0.0.0.0
+      - --enforce-eager
+      - --max-model-len
+      - "2048"
+      - --max-num-seqs
+      - "${SEQS:-4}"
+      - --kv-cache-memory-bytes
+      - "${KV_BYTES:-268435456}"
+      - "${PREFIX_FLAG:---enable-prefix-caching}"
+    cpus: 4
+    environment:
+      OMP_NUM_THREADS: "4"
 volumes:
   hf-cache:
