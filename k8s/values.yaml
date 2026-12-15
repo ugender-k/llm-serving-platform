@@ -5,3 +5,7 @@ autoscale: false
 revision: main
 kv: "268435456"
 releaseId: initial
+tracing: false
+resources:
+  requests: {cpu: "2", memory: 5Gi}
+  limits: {cpu: "2", memory: 7Gi}

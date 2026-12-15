@@ -72,17 +72,20 @@ spec:
             - "4"
             - --kv-cache-memory-bytes
             - {{ .Values.kv | quote }}
-{{ if .Values.monitor }}
+{{ if .Values.tracing }}
             - --otlp-traces-endpoint
             - http://tempo:4317
 {{ end }}
           env:
+{{ if eq .Values.image "lab-fixture:ci" }}
+            - name: FIXTURE_FAIL
+              value: {{ ternary "yes" "no" (eq .Values.releaseId "broken") | quote }}
+{{ end }}
             - {name: OMP_NUM_THREADS, value: "2"}
           ports:
             - {containerPort: 8000, name: http}
           resources:
-            requests: {cpu: "2", memory: 5Gi}
-            limits: {cpu: "2", memory: 7Gi}
+{{ toYaml .Values.resources | indent 12 }}
           startupProbe:
             httpGet: {path: /health, port: http}
             periodSeconds: 10
