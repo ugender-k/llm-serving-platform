@@ -1,50 +1,33 @@
-# LLM Serving Platform
+# Qwen inference lab
 
-A production-style LLM serving platform, built to demonstrate platform
-engineering (CI/CD, Kubernetes, canary rollout, observability, load testing)
-rather than domain-specific AI work. The model and dataset are deliberately
-kept simple so the infrastructure is what gets evaluated — see
-[`docs/decisions.md`](docs/decisions.md) for why.
+How much throughput can continuous batching buy before interactive latency suffers? This local Applied AI project compares Qwen2.5-1.5B-Instruct on a serial Transformers server and vLLM, then exercises rollout and recovery on a single-node kind cluster.
 
-## Status: Phase 1 — model serving core
+**Validation status** · Offline tests and Compose configuration pass. A local React production build succeeded using available dependencies. Live inference, measurements, CI, and Kubernetes drills remain unverified. No performance gains are claimed.
 
-- [x] Phase 1: Model serving core (this phase)
-- [ ] Phase 2: CI/CD (GitHub Actions)
-- [ ] Phase 3: Kubernetes deployment (local kind cluster, HPA)
-- [ ] Phase 4: Canary rollout + automatic rollback
-- [ ] Phase 5: Observability (Prometheus + Grafana + tracing)
-- [ ] Phase 6: Load testing + cost/perf report
-- [ ] Phase 7: Architecture write-up
+## First run
 
-## Phase 1: what's here
+Use an Apple Silicon Mac with Docker Desktop, Python, uv, Node 24 and Make. Start with four Docker CPUs and about 12 GiB of Docker memory on a 24 GB Mac. Check host memory pressure before adding workloads. The first startup requires internet access for images and model weights.
 
-- `serving/Dockerfile` — vLLM CPU-backed OpenAI-compatible server
-- `serving/docker-compose.yml` — convenience build/run with a persistent
-  Hugging Face cache volume
-- `serving/smoke_test.sh` — Phase 1 gate check
-- `data/fetch_squad_prompts.py` — SQuAD v2 puller (not used until Phase 6;
-  written now while the data shape is fresh)
-- `docs/decisions.md` — architecture decisions log, started here
-
-## Run it (Phase 1 gate)
-
-```bash
-cd serving
-docker compose up --build
+```sh
+make check
+make serve
+make smoke
+make ui
 ```
 
-First start will take a while — it's downloading the Qwen2.5-1.5B-Instruct
-weights from Hugging Face (~3GB) into the `hf-cache` volume. Subsequent
-restarts are fast.
+Open the local URL printed by Vite. The UI forwards streaming requests to the loopback server on port 8000. To stop the model, run `docker compose -f serving/docker-compose.yml down`. Omit volume deletion to preserve weights.
 
-In a second terminal, once it's up:
+| Goal | Guide |
+|---|---|
+| Understand the architecture and resource profiles | [Design](docs/architecture.md) |
+| Compare inference engines and generate plots | [Experiments](docs/benchmarking.md) |
+| Deploy, monitor and recover | [Runbook](docs/runbook.md) |
+| Investigate failures | [Failure analysis](docs/failure-analysis.md) |
+| Review engineering decisions | [Decisions](docs/decisions.md) · [Learning notes](docs/learning.md) |
+| Prepare for interviews | [Portfolio notes](docs/interview-preparation.md) |
 
-```bash
-bash serving/smoke_test.sh
-```
+## Delivery
 
-You should see a coherent JSON response answering the test question. That's
-the Phase 1 gate — once it passes, Phase 2 (CI/CD) starts.
+Pull requests run checks, frontend compilation, Helm validation and an image build. Main pushes also publish a SHA-tagged GHCR image. Local deployment is manually triggered. Once a full-profile update starts, Argo controls promotion and abort. No public runner has access to the Mac.
 
-The Dockerfile uses the official vLLM CPU image. Docker selects the Linux
-ARM64 variant on Apple Silicon and the Linux AMD64 variant on x86-64.
+The project is local-only. There is no authentication or gateway. Keep ports on loopback. GPU profiling, cloud billing and public serving are outside this CPU experiment.
