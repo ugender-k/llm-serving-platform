@@ -32,3 +32,24 @@ class Benchmark(unittest.TestCase):
             rows = [{"error":"timeout"}]
             (path/"1.json").write_text(json.dumps(dict(rows=rows,concurrency=1,summary=summarize(rows,2))))
             self.assertIn("100.000|0.000", report([path]))
+
+    def test_request_posts_json(self):
+        import io
+        import json
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from benchmarks.run import request
+
+        stream = io.BytesIO(
+            b'data: {"choices":[{"delta":{"content":"Paris"}}]}\n'
+            b'data: {"choices":[],"usage":{"prompt_tokens":8,"completion_tokens":1}}\n'
+            b'data: [DONE]\n'
+        )
+        args = SimpleNamespace(url="http://localhost:8000", limit=16)
+        with patch("urllib.request.urlopen", autospec=True, return_value=stream) as send:
+            result = request(args, "Capital of France?")
+        self.assertEqual(result["tokens"], 1)
+        req = send.call_args.args[0]
+        self.assertEqual(req.get_method(), "POST")
+        self.assertEqual(req.get_header("Content-type"), "application/json")
+        self.assertTrue(json.loads(req.data)["stream"])

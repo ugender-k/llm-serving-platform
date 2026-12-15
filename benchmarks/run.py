@@ -40,8 +40,10 @@ def request(args, prompt):
                 max_tokens=args.limit, stream=True, stream_options=dict(include_usage=True))
     start = time.perf_counter()
     try:
-        with urllib.request.urlopen(args.url+"/v1/chat/completions", json.dumps(body).encode(),
-                                    {"Content-Type":"application/json"}, timeout=300) as stream:
+        req = urllib.request.Request(args.url + "/v1/chat/completions",
+                                     data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=300) as stream:
             return parse(stream, start)
     except Exception as exc:
         return dict(error=str(exc), latency=time.perf_counter()-start)
