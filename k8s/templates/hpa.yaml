@@ -1,0 +1,16 @@
+{{ if .Values.autoscale }}
+{{ if .Values.canary }}{{ fail "Run scaling and canary experiments separately" }}{{ end }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: inference
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: inference}
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}
+{{ end }}
