@@ -1,0 +1,16 @@
+services:
+  llm-server:
+    build:
+      context: ..
+      dockerfile: serving/Dockerfile
+    image: llm-serving-platform:phase1-cpu
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist downloaded model weights across container restarts so you're
+      # not re-pulling ~3GB from Hugging Face every time you `docker compose up`.
+      - hf-cache:/root/.cache/huggingface
+    shm_size: "4gb"
+
+volumes:
+  hf-cache:

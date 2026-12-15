@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/squad_prompts.json
+.DS_Store
+*.log
+
+.local/
+error.txt
+.env*
+node_modules/
+dist/
+runs/
+*.bundle
