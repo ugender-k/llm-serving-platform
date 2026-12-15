@@ -14,7 +14,7 @@ spec:
       successCondition: result[0] == 1
       provider:
         prometheus:
-          address: http://monitor-kube-prometheus-st-prometheus:9090
+          address: http://prometheus-operated:9090
           query: |
             min(up{namespace="lab",service="inference",revision="{{ "{{args.hash}}" }}"}) or vector(0)
 {{ end }}

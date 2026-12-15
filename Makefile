@@ -1,7 +1,7 @@
 .PHONY: check serve smoke ui baseline prompts bench cluster deploy
 check:
 	python3 -m unittest discover -s tests
-	python3 -m compileall -q serving benchmarks data
+	PYTHONPYCACHEPREFIX=.local/pycache python3 -m compileall -q serving benchmarks data
 	docker compose -f serving/docker-compose.yml config -q
 	for f in scripts/*.sh serving/*.sh; do bash -n "$$f" || exit 1; done
 serve:
