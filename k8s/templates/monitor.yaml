@@ -1,0 +1,24 @@
+{{ if .Values.monitor }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: inference
+spec:
+  selector:
+    matchLabels: {app: inference}
+  endpoints:
+    - port: http
+      interval: 10s
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_label_rollouts_pod_template_hash]
+          targetLabel: revision
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inference-dashboard
+  labels: {grafana_dashboard: "1"}
+data:
+  inference.json: |
+{{ .Files.Get "dashboard.json" | indent 4 }}
+{{ end }}
