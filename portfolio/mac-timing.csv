@@ -1,0 +1,4 @@
+clients,requests,tokens_per_s,mean_ttft_s,mean_tpot_ms
+1,12,2.605,2.683,220.8
+2,12,3.799,3.742,299.5
+4,12,4.753,6.531,424.9

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><b>Ugendar Kethavath</b><nav><a href="#demo">Demo</a><a href="#design">Architecture</a><a href="https://github.com/ugender-k/llm-serving-platform">GitHub ↗</a></nav></header>
+<header><b>Ugendar Kethavath</b><nav><a href="#cloud">Cloud</a><a href="#demo">Demo</a><a href="#design">Architecture</a><a href="https://github.com/ugender-k/llm-serving-platform">GitHub ↗</a></nav></header>
 <main>
 <div class="intro"><small>APPLIED AI &nbsp; / &nbsp; INFERENCE ENGINEERING</small>
 <h1>Serving Qwen<br>on a single CPU</h1>
@@ -25,15 +25,25 @@
 <p>Separately, a repeated prompt with prefix sharing reduced median latency from 5.61 to 3.71 seconds across eight requests per condition.</p></details>
 <a href="cpu-pilot.csv" download>Download measurements ↓</a>
 </section>
-<section id="demo"><small>02 &nbsp; / &nbsp; RECORDED DEMO</small><h2>Watch a response stream</h2>
+<section id="cloud">
+<small>02 &nbsp; / &nbsp; MUMBAI vs LOCAL</small>
+<h2>Where does the user wait?</h2>
+<p>With one client, EC2 delivered the first token in 1.10 seconds on average. The Mac took 2.68 seconds, then produced subsequent tokens faster. That gave the Mac a shorter median response time.</p>
+<div class="timing"><table><thead><tr><th>Platform</th><th>Clients</th><th>Tokens/s</th><th>Mean first token (s)</th><th>Mean per output token (ms)</th><th>Median response (s)</th></tr></thead><tbody><tr><td>Mac M5</td><td>1</td><td>2.605</td><td>2.683</td><td>220.8</td><td>5.7</td></tr><tr><td>EC2 Mumbai</td><td>1</td><td>1.833</td><td>1.102</td><td>505.9</td><td>8.561</td></tr><tr><td>Mac M5</td><td>2</td><td>3.799</td><td>3.742</td><td>299.5</td><td>7.887</td></tr><tr><td>EC2 Mumbai</td><td>2</td><td>1.839</td><td>8.614</td><td>503.6</td><td>16.558</td></tr><tr><td>Mac M5</td><td>4</td><td>4.753</td><td>6.531</td><td>424.9</td><td>12.396</td></tr><tr><td>EC2 Mumbai</td><td>4</td><td>1.788</td><td>21.953</td><td>519.5</td><td>32.782</td></tr></tbody></table></div>
+<p>The EC2 server admitted one sequence at a time. At four clients its median response took 32.78 seconds. The Mac admitted four sequences, finishing in 12.40 seconds at the median.</p>
+<aside><b>Estimated compute cost</b><br>At one client, the measured throughput works out to $15.27 per million generated tokens under continuous load. This uses a <a href="https://aws-pricing.com/m7i-flex.large.html">Mumbai Linux On-Demand rate</a> of $0.1008/hour. Startup, idle time, storage, IPv4, transfer and credits are excluded.</aside>
+<details><summary>What the comparison controls</summary><p>vLLM 0.31.0 on both hosts, 12 identical prompts per point, 16-token limit, server-side timing and no cross-request prefix hits. Each benchmark client ran on its own host, excluding the internet round trip. The Mac used Docker with four CPU cores available and a 256 MiB KV cache. The m7i-flex.large used two vCPUs and 128 MiB. Its peak sampled host memory use was 6.43 GiB. These results compare the two deployments, including their different scheduling limits.</p></details>
+<a href="cloud-comparison.csv" download>Download paired measurements ↓</a>
+</section>
+<section id="demo"><small>03 &nbsp; / &nbsp; RECORDED DEMO</small><h2>Watch a response stream</h2>
 <p>This real-time replay uses the recorded text and timestamps from a local vLLM API call. First text measures the wait until visible output. The token count comes from the server when generation finishes.</p>
 <video controls preload="metadata" playsinline poster="poster.jpg" aria-label="Silent recording of Qwen answering a prompt using the local API" src="demo.mp4"></video>
 <details><summary>Read the prompt and response</summary><p>In two sentences, explain why a streaming chat API can show the first words before the full answer is ready.</p><p id="transcript"></p></details></section>
-<section id="design"><small>03 &nbsp; / &nbsp; ARCHITECTURE</small><h2>Two ways to run the model</h2>
+<section id="design"><small>04 &nbsp; / &nbsp; ARCHITECTURE</small><h2>Two ways to run the model</h2>
 <h3>Local experiment · measured</h3>
 <div class="flow"><div>Streaming client<em>Python · SQuAD</em></div><span>→</span><div class="split"><div>Docker · vLLM<em>Concurrent requests</em></div><div>macOS · Transformers<em>BF16 or dynamic INT8</em></div></div><span>→</span><div>Run reports<em>Latency · tokens/s</em></div></div>
-<h3>AWS demo · deployment design</h3>
+<h3>AWS demo · smoke test passed</h3>
 <div class="flow"><div>Local browser<em>React playground</em></div><span>→</span><div>SSH tunnel<em>Operator access</em></div><span>→</span><div>EC2 · Mumbai<em>Docker · vLLM</em></div></div>
-<p>Terraform configures a single on-demand instance with a two-hour shutdown timer. The public page serves static files from GitHub Pages. Watching the recording never calls the model.</p>
+<p>An on-demand m7i-flex.large instance in Mumbai served a test request over an SSH connection and returned “Paris” for the capital of France. The verification script then stopped the instance. The recorded stream comes from the Mac. The public page serves static files from GitHub Pages. Watching the recording never calls the model.</p>
 </section></main><footer>Ugendar Kethavath &nbsp; / &nbsp; Applied AI</footer>
 <script src="data.js"></script><script src="chart.js"></script></body></html>
