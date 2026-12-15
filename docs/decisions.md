@@ -26,3 +26,11 @@ repo), and officially supported by vLLM.
 No fine-tuning happens anywhere in this project. SQuAD (context, question)
 pairs are pulled starting in Phase 6 to drive realistic, varied-length
 prompts during load testing, instead of a single hardcoded test string.
+
+## 5. Applied AI evaluation
+
+Keep Qwen fixed and vary serving settings. Compare against a serial CPU baseline. Keep the API direct and local. Use separate scaling and rollout trials to avoid competing replica controllers on a 24 GB host.
+
+## 6. Local release boundary
+
+GitHub Actions publishes images. A local operator selects a revision and starts a deployment. Argo evaluates candidate scrape health inside kind. This avoids exposing a personal machine to public pull requests.

@@ -13,3 +13,7 @@ node_modules/
 dist/
 runs/
 *.bundle
+
+# Private study notes
+/docs/learning.md
+/docs/interview-prep*.md

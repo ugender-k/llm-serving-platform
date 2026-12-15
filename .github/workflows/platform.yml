@@ -14,7 +14,7 @@ jobs:
         with:
           version: v3.17.3
       - run: make check
-      - run: cd playground && npm install && npx tsc --noEmit --jsx react-jsx --target es2022 --moduleResolution bundler --skipLibCheck main.tsx && npm run build
+      - run: cd playground && npm ci && npx --yes --package=typescript@5.9.3 tsc --noEmit --jsx react-jsx --target es2022 --moduleResolution bundler --skipLibCheck main.tsx && npm run build
       - run: helm lint k8s && helm template lab k8s -f k8s/full.yaml > /dev/null
       - run: docker build -t lab serving
   publish:

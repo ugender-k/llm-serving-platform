@@ -23,8 +23,7 @@ Open the local URL printed by Vite. The UI forwards streaming requests to the lo
 | Compare inference engines and generate plots | [Experiments](docs/benchmarking.md) |
 | Deploy, monitor and recover | [Runbook](docs/runbook.md) |
 | Investigate failures | [Failure analysis](docs/failure-analysis.md) |
-| Review engineering decisions | [Decisions](docs/decisions.md) · [Learning notes](docs/learning.md) |
-| Prepare for interviews | [Portfolio notes](docs/interview-preparation.md) |
+| Review engineering decisions | [Decisions](docs/decisions.md) |
 
 ## Delivery
 
