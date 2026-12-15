@@ -9,13 +9,15 @@ from fastapi.responses import StreamingResponse
 from transformers import AutoModelForCausalLM, AutoTokenizer, TextIteratorStreamer
 
 app = FastAPI()
-name = "Qwen/Qwen2.5-1.5B-Instruct"
+name = os.getenv("MODEL_PATH", "Qwen/Qwen2.5-1.5B-Instruct")
 revision = os.getenv("REVISION", "main")
 torch.set_num_threads(4)
 tokenizer = AutoTokenizer.from_pretrained(name, revision=revision)
 model = AutoModelForCausalLM.from_pretrained(name, revision=revision, torch_dtype="auto").eval()
 if os.getenv("INT8") == "1":
-    model = torch.ao.quantization.quantize_dynamic(model.float(), {torch.nn.Linear}, dtype=torch.qint8)
+    if torch.backends.quantized.engine == "none" and "qnnpack" in torch.backends.quantized.supported_engines:
+        torch.backends.quantized.engine = "qnnpack"
+    model = torch.ao.quantization.quantize_dynamic(model.float(), {torch.nn.Linear}, dtype=torch.qint8, inplace=True)
 lock = Lock()
 
 
@@ -31,7 +33,7 @@ def generate(body):
 
         def decode():
             with torch.inference_mode():
-                result.append(model.generate(ids, max_new_tokens=min(512, body["max_tokens"]),
+                result.append(model.generate(ids, attention_mask=torch.ones_like(ids), max_new_tokens=min(512, body["max_tokens"]),
                                              do_sample=False, streamer=streamer))
 
         worker = Thread(target=decode)
