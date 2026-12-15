@@ -1,0 +1,9 @@
+[project]
+name = "llm-serving-platform"
+version = "0.1.0"
+requires-python = ">=3.11,<3.13"
+dependencies = []
+[project.optional-dependencies]
+baseline = ["torch==2.8.0","transformers==4.55.4","fastapi==0.116.1","uvicorn==0.35.0"]
+plots = ["matplotlib==3.10.5"]
+load = ["locust==2.38.1"]
