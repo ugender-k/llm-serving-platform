@@ -63,7 +63,7 @@ if __name__ == "__main__":
     rows = compare(args.paths)
     args.out.parent.mkdir(parents=True,exist_ok=True)
     with args.out.with_suffix(".csv").open("w",newline="") as f:
-        writer = csv.DictWriter(f,fieldnames=list(rows[0]))
+        writer = csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     plot(rows,args.out.with_suffix(".png"))

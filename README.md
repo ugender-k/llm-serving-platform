@@ -2,7 +2,13 @@
 
 How much throughput can continuous batching buy before interactive latency suffers? This local Applied AI project compares Qwen2.5-1.5B-Instruct on a serial Transformers server and vLLM, then exercises rollout and recovery on a single-node kind cluster.
 
-**Validation status** · Offline tests and Compose configuration pass. A local React production build succeeded using available dependencies. Live inference, measurements, CI, and Kubernetes drills remain unverified. No performance gains are claimed.
+**Validation status** · The CPU server passed a live smoke test and streaming pilot. Main CI passed verification and image publication. Kubernetes rollout and recovery drills still require live validation.
+
+## CPU pilot
+
+Native Transformers gave the lowest single-client latency among configurations that passed all three short-answer checks. Dynamic INT8 led on throughput but continued past two requested short answers. [Measurements and limitations](docs/cpu-pilot.md)
+
+![CPU comparison](docs/cpu-pilot.png)
 
 ## First run
 
