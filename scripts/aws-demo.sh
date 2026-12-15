@@ -43,7 +43,11 @@ case "${1:-}" in
   stop) aws ec2 stop-instances --instance-ids "$(instance)" ;;
   shell) ssh_demo ;;
   tunnel) ssh_demo -N -L 127.0.0.1:18000:127.0.0.1:8000 ;;
-  verify)
+  verify|benchmark)
+    if [[ "$1" = benchmark ]]; then
+      test -s runs/matched.json || { echo 'Prepare runs/matched.json first.' >&2; exit 1; }
+      python3 benchmarks/cloud_report.py --check
+    fi
     id=$(instance)
     current=$(state "$id" State.Name)
     case "$current" in
@@ -61,6 +65,10 @@ case "${1:-}" in
     echo "Waiting for instance health checks..."
     aws ec2 wait instance-status-ok --instance-ids "$id"
     ip=$(state "$id" PublicIpAddress)
+    if [[ "$1" = benchmark ]]; then
+      bash scripts/cloud-benchmark.sh "$id" "$ip" "$key"
+      exit 0
+    fi
     echo "Verify the SSH fingerprint against EC2 console output on first use."
     ssh -o ConnectTimeout=15 -o IdentitiesOnly=yes -o HostKeyAlias="$id" -i "$key" "ec2-user@$ip" \
       'set -e; timeout 900 cloud-init status --wait || { sudo tail -30 /var/log/cloud-init-output.log; exit 1; }; systemctl is-active qwen-stop.timer; sudo docker ps -a --filter name=qwen; bash -s' < serving/smoke_test.sh
@@ -80,5 +88,5 @@ case "${1:-}" in
     fi
     export TF_VAR_client_cidr=192.0.2.1/32
     labtf destroy ;;
-  *) echo "Usage: bash scripts/aws-demo.sh {create|status|start|stop|shell|tunnel|verify|import|destroy}"; exit 2 ;;
+  *) echo "Usage: bash scripts/aws-demo.sh {create|status|start|stop|shell|tunnel|verify|benchmark|import|destroy}"; exit 2 ;;
 esac
