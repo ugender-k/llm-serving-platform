@@ -1,0 +1,22 @@
+.PHONY: check serve smoke ui baseline prompts bench cluster deploy
+check:
+	python3 -m unittest discover -s tests
+	python3 -m compileall -q serving benchmarks data
+	docker compose -f serving/docker-compose.yml config -q
+	for f in scripts/*.sh serving/*.sh; do bash -n "$$f" || exit 1; done
+serve:
+	docker compose -f serving/docker-compose.yml up --build -d
+smoke:
+	bash serving/smoke_test.sh
+ui:
+	cd playground && npm install && npm run dev
+baseline:
+	uv run --python 3.11 --extra baseline uvicorn serving.baseline:app --port 8001
+prompts:
+	python3 data/fetch_squad_prompts.py
+bench:
+	python3 benchmarks/run.py vllm
+cluster:
+	bash scripts/cluster.sh
+deploy:
+	bash scripts/deploy.sh
