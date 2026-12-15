@@ -1,0 +1,51 @@
+# On-demand Mumbai demo
+
+The public [portfolio](https://ugender-k.github.io/llm-serving-platform/) is independent of AWS. This optional private deployment runs one CPU model without Kubernetes. The 8 GiB host uses a 1024-token context, one active sequence and 128 MiB KV cache. Benchmark figures on the page are local M5 measurements.
+
+## First session
+
+Use an authenticated AWS CLI v2 profile with EC2 permissions, Terraform 1.7+, OpenSSH and a default VPC with public subnets in Mumbai. Verify the account, remaining credits, eligible instance and AMI in AWS before approving a plan. Do not upgrade to a paid plan for this demo. Run from the repository root.
+
+```sh
+export AWS_PROFILE=your-profile
+aws sts get-caller-identity
+mkdir -p ~/.ssh
+test -e ~/.ssh/qwen-demo || ssh-keygen -t ed25519 -f ~/.ssh/qwen-demo
+bash scripts/aws-demo.sh create
+bash scripts/aws-demo.sh status
+bash scripts/aws-demo.sh shell
+```
+
+The create command obtains your IPv4 address from AWS and restricts SSH to that address. Check the plan for one instance, one key pair and one security group. Keep the Terraform state local. If your IP changes, review a new plan before applying. A newer Amazon Linux AMI may trigger replacement.
+
+Check the host key against EC2 console output before accepting it. Inside the SSH session verify startup and the timer.
+
+```sh
+sudo cloud-init status --wait
+systemctl list-timers qwen-stop.timer
+sudo docker logs --tail 40 qwen
+curl -fsS http://127.0.0.1:8000/health
+exit
+```
+
+If startup fails, inspect /var/log/cloud-init-output.log and stop the instance. Use the EC2 console if local credentials or state become unavailable.
+
+## Demo and shutdown
+
+Keep the tunnel open in a separate terminal with the same AWS_PROFILE. The playground stays on the Mac. Port 18000 avoids conflicts with local inference.
+
+```sh
+bash scripts/aws-demo.sh tunnel
+# In another terminal
+bash serving/smoke_test.sh 127.0.0.1 18000
+DEMO_TARGET=aws make ui
+```
+
+Stop the playground and tunnel with Ctrl-C. **Closing the tunnel does not stop billing.** Run the following and confirm the stopped state in EC2.
+
+```sh
+bash scripts/aws-demo.sh stop
+bash scripts/aws-demo.sh status
+```
+
+For another session use start, then shell and tunnel. The boot timer requests shutdown two hours after each boot. It depends on successful initialization and is not a spending cap. A stopped instance retains the encrypted 40 GiB disk, which can consume credits. To remove the lab and its disk, review and confirm `bash scripts/aws-demo.sh destroy`. Check the EC2 console for remaining volumes.
