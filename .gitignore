@@ -17,3 +17,10 @@ runs/
 # Private study notes
 /docs/learning.md
 /docs/interview-prep*.md
+
+.terraform/
+*.tfstate*
+*.tfvars*
+*.tfplan
+*.pem
+crash.log

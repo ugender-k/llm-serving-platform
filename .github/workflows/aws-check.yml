@@ -1,0 +1,23 @@
+name: AWS configuration checks
+on:
+  push:
+    paths: ['infrastructure/aws/**', '.github/workflows/aws-check.yml']
+  pull_request:
+    paths: ['infrastructure/aws/**', '.github/workflows/aws-check.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infrastructure/aws
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+      - run: terraform fmt -check && bash -n bootstrap.sh
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - run: terraform test
