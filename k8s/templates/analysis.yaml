@@ -1,0 +1,20 @@
+{{ if .Values.canary }}
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: check-candidate
+spec:
+  args:
+    - name: hash
+  metrics:
+    - name: ready-target
+      count: 3
+      interval: 20s
+      failureLimit: 0
+      successCondition: result[0] == 1
+      provider:
+        prometheus:
+          address: http://monitor-kube-prometheus-st-prometheus:9090
+          query: |
+            min(up{namespace="lab",service="inference",revision="{{ "{{args.hash}}" }}"}) or vector(0)
+{{ end }}
