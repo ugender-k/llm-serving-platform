@@ -49,3 +49,11 @@ bash scripts/aws-demo.sh status
 ```
 
 For another session use start, then shell and tunnel. The boot timer requests shutdown two hours after each boot. It depends on successful initialization and is not a spending cap. A stopped instance retains the encrypted 40 GiB disk, which can consume credits. To remove the lab and its disk, review and confirm `bash scripts/aws-demo.sh destroy`. Check the EC2 console for remaining volumes.
+
+## Existing SDK deployment
+
+If this checkout contains an ignored `.local/aws/state.json`, the control script uses those resource IDs and the SSH key at `.local/aws/qwen-demo`. Keep the key private and back it up securely. Do not create a second stack. The profile defaults to `default`. If your public IP changes, update the demo security group's single SSH source before connecting.
+
+Use `bash scripts/aws-demo.sh verify` for a short session. It starts a stopped instance, waits for EC2 checks, checks cloud-init and the shutdown timer, then runs the Paris smoke test over SSH. It requests a stop on exit, including after a failed test. Confirm the stopped state in EC2 if the command is interrupted.
+
+For Terraform management, run `bash scripts/aws-demo.sh import` with Terraform installed. This imports the existing resources and displays a plan. Review any replacement or deletion carefully before applying changes. The SDK manifest and private key are local and must stay out of Git.

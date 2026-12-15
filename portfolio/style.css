@@ -34,3 +34,4 @@ video{width:100%;border-radius:12px;background:#132420}
 em{display:block;font:14px/1.6 system-ui;color:#345a55}
 .flow span{font-size:30px}
 @media(max-width:680px){header{align-items:start;flex-direction:column;gap:8px}.intro{padding:44px 0 24px}.chart{grid-template-columns:1fr;gap:8px}.flow{flex-direction:column;gap:4px}.flow>div{width:100%}.flow span{transform:rotate(90deg)}button{padding:8px 12px}section{padding:32px 0}}
+.timing{overflow-x:auto;margin:20px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:12px 8px;border-bottom:1px solid #cdd3cf}th{font-size:14px;color:#11645a}th:first-child,td:first-child{text-align:left}

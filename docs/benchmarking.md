@@ -36,3 +36,36 @@ python3 benchmarks/run.py transformers --url http://127.0.0.1:8001 --dataset run
 The optional MODEL_PATH environment variable points to an already-verified local model directory. To test dynamic INT8, stop the baseline and restart it with INT8=1. Verify that the same input token counts were processed. Report any differences in output counts. The run JSON includes a SHA-256 checksum of the input file.
 
 The isolation flag assigns each request a fresh vLLM cache salt. Confirm the prefix hit counter stays flat. This prevents reuse between requests while leaving caching enabled. The cache pilot sends the same question eight times per condition at concurrency one, isolated first and shared second. Server counters include a short warm-up request per condition. Keep all other clients idle. This measures reuse with the same cache allocation. Changing cache capacity or max active sequences still requires a server restart.
+
+## On-demand EC2 benchmark
+
+From the repository root, use the same prompt file as the M5 pilot. If missing, run make prompts and then the selector above. The benchmark checks its SHA-256 before starting any compute. The first SSH connection must already have been verified with the verify command.
+
+```sh
+bash scripts/aws-demo.sh benchmark
+```
+
+Use this only for the dedicated demo. It stops the instance on normal exit and handled failures, even if the instance was already running. If your terminal closes unexpectedly, verify the state with the status command. The two-hour VM timer provides an independent fallback.
+
+The command transfers only the runner, its Python helper and the 12 prompts to a temporary directory. The client runs beside vLLM on EC2. The Mac receives JSON samples over SSH, excluding network latency between the Mac and Mumbai from the timings. Each concurrency level gets one warm-up and 12 greedy requests capped at 16 output tokens. Each request has a fresh cache salt. Keep the model idle outside the test.
+
+Artifacts live in runs/ec2-*/. The raw.jsonl file contains per-request timings and aggregate counters. The comparison.csv file includes output throughput, end-to-end latency and server-side timing. To retry only reporting, use python3 benchmarks/cloud_report.py with the exact result directory as its argument.
+
+- Mean TTFT and mean per-request TPOT use differences in vLLM histogram sums divided by observation counts. The client also records first visible text and chunk gaps separately.
+- Host CPU utilization uses the change in non-idle user, nice, system, IRQ and soft IRQ ticks divided by total ticks including steal and I/O wait. Peak host memory is the largest sample of total minus available memory at roughly one-second intervals. Both include the load client and OS.
+- The compute-only USD per million generated tokens estimate uses 0.1008 USD per hour for Linux On-Demand m7i-flex.large in Mumbai, divided by 3600 and observed output tokens per second, multiplied by one million. Check the current regional rate before reuse. This excludes startup, idle periods, IPv4, EBS, transfer, taxes and credits. It is not an invoice.
+- The EC2 service admits one sequence at a time, with two vCPUs and a 128 MiB KV pool. The Mac has a four-CPU Docker quota, four active sequences and 256 MiB KV. More EC2 clients can add queue delay even when only one sequence is active. Compare these as deployed systems. P95 is the slowest request at this sample size.
+
+For a separate Mac timing repeat, keep only the local vLLM service active on port 8000 and run the following from the repository root. Linux host metrics are intentionally omitted.
+
+```sh
+mkdir -p runs/mac-metrics
+cp runs/matched.json runs/mac-metrics/
+(cd runs/mac-metrics && python3 ../../benchmarks/cloud.py --mac > raw.jsonl)
+```
+
+### Matched Mac and EC2 repeat
+
+Use `python3 benchmarks/paired.py runs/mac-metrics/raw.jsonl runs/ec2-EXAMPLE/raw.jsonl portfolio/cloud-comparison.csv` with the actual EC2 folder. This pairs fresh instrumented runs. The one-command EC2 report uses the original CPU pilot Mac column for historical context. Use the paired export for the measured server timings.
+
+[Paired results](../portfolio/cloud-comparison.csv) cover 72 requests with no errors. All six groups consumed 1,918 input tokens and generated 182 output tokens each. At concurrency one, EC2 started sooner (1.10 vs 2.68 seconds mean TTFT), but needed 506 ms per output token against 221 ms on the Mac. At four clients, EC2 served 1.79 tokens/s and the Mac served 4.75. The EC2 host was near full CPU utilization with a one-sequence scheduling limit. These data do not establish which limit dominates. Use one client for the cloud demo. A follow-up trial should vary the sequence limit while holding CPU quota and the prompts fixed.
