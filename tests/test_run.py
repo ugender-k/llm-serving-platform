@@ -21,3 +21,14 @@ class Benchmark(unittest.TestCase):
     def test_tail(self):
         self.assertEqual(percentiles(range(1,101))["p99"],99)
         self.assertIsNone(percentiles([])["p50"])
+
+    def test_report(self):
+        import tempfile
+        import json
+        from pathlib import Path
+        from benchmarks.report import report
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            rows = [{"error":"timeout"}]
+            (path/"1.json").write_text(json.dumps(dict(rows=rows,concurrency=1,summary=summarize(rows,2))))
+            self.assertIn("100.000|0.000", report([path]))
