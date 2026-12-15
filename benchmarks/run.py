@@ -1,5 +1,7 @@
 """Closed-loop streaming benchmark. All time values are seconds."""
 import argparse
+import hashlib
+import uuid
 import concurrent.futures
 import json
 import math
@@ -38,6 +40,8 @@ def parse(lines, start, clock=time.perf_counter):
 def request(args, prompt):
     body = dict(model=MODEL, messages=[dict(role="user",content=prompt)], temperature=0,
                 max_tokens=args.limit, stream=True, stream_options=dict(include_usage=True))
+    if getattr(args, "isolate_cache", False):
+        body["cache_salt"] = uuid.uuid4().hex
     start = time.perf_counter()
     try:
         req = urllib.request.Request(args.url + "/v1/chat/completions",
@@ -71,7 +75,10 @@ def main():
     p.add_argument("--count", type=int, default=40)
     p.add_argument("--levels", type=int, nargs="+", default=[1,2,4,8])
     p.add_argument("--repeat", action="store_true")
+    p.add_argument("--isolate-cache", action="store_true",
+                   help="Give each vLLM request a unique prefix-cache salt")
     args = p.parse_args()
+    args.dataset_sha256 = hashlib.sha256(Path(args.dataset).read_bytes()).hexdigest()
     prompts = [x["context"]+"\n"+x["question"] for x in json.loads(Path(args.dataset).read_text())]
     if not prompts or min(args.count,args.limit,*args.levels)<1:
         p.error("require prompts and positive sizes")

@@ -20,3 +20,19 @@ One warm-up precedes each closed-loop concurrency level. Earlier levels can prim
 Successful completions and generated tokens are divided by total wall time including failures. Percentiles use nearest rank on successful requests. First visible text approximates TTFT. Chunk gaps are not token intervals. Estimated TPOT divides first-to-last text time by generated tokens minus one. Transformers buffers words. Use server histograms for vLLM TTFT and ITL after checking metric names in /metrics. Never pool P95s as raw samples.
 
 Report the highest throughput meeting a predeclared latency target and error budget. If none qualify, say so. Local cloud spend is zero. Energy cost per million tokens requires measured incremental kWh multiplied by the electricity tariff and 1,000,000 divided by generated tokens. Without a meter, leave it unreported.
+
+## Short comparison with controlled prefix reuse
+
+Use the same 200-row source file from make prompts. The selector takes the first 12 distinct contexts between 351 and 649 characters. Run each server alone on the measurement path. Keep the same model revision and four CPU threads. Use the same Python interpreter for the client across runs.
+
+```sh
+python3 benchmarks/select_prompts.py data/squad_prompts.json runs/matched.json
+python3 benchmarks/run.py vllmCold --isolate-cache --dataset runs/matched.json --count 12 --levels 1 2 4 --limit 16
+bash scripts/cache-pilot.sh
+# Start make baseline in another terminal after the vLLM tests finish
+python3 benchmarks/run.py transformers --url http://127.0.0.1:8001 --dataset runs/matched.json --count 12 --levels 1 2 4 --limit 16
+```
+
+The optional MODEL_PATH environment variable points to an already-verified local model directory. To test dynamic INT8, stop the baseline and restart it with INT8=1. Verify that the same input token counts were processed. Report any differences in output counts. The run JSON includes a SHA-256 checksum of the input file.
+
+The isolation flag assigns each request a fresh vLLM cache salt. Confirm the prefix hit counter stays flat. This prevents reuse between requests while leaving caching enabled. The cache pilot sends the same question eight times per condition at concurrency one, isolated first and shared second. Server counters include a short warm-up request per condition. Keep all other clients idle. This measures reuse with the same cache allocation. Changing cache capacity or max active sequences still requires a server restart.
