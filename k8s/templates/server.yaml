@@ -1,0 +1,104 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: inference
+  labels: {app: inference}
+spec:
+  selector: {app: inference}
+  ports:
+    - {name: http, port: 8000, targetPort: 8000}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: weights
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 6Gi}
+---
+apiVersion: {{ if .Values.canary }}argoproj.io/v1alpha1{{ else }}apps/v1{{ end }}
+kind: {{ if .Values.canary }}Rollout{{ else }}Deployment{{ end }}
+metadata:
+  name: inference
+spec:
+  replicas: {{ if .Values.canary }}2{{ else }}1{{ end }}
+  selector:
+    matchLabels: {app: inference}
+  strategy:
+{{ if .Values.canary }}
+    canary:
+      maxSurge: 0
+      maxUnavailable: 1
+      steps:
+        - setWeight: 50
+        - pause: {duration: 30s}
+        - analysis:
+            templates:
+              - templateName: check-candidate
+            args:
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+        - setWeight: 100
+{{ else }}
+    type: Recreate
+{{ end }}
+  progressDeadlineSeconds: 1200
+{{ if .Values.canary }}
+  progressDeadlineAbort: true
+{{ end }}
+  template:
+    metadata:
+      labels: {app: inference}
+      annotations:
+        lab/release: {{ .Values.releaseId | quote }}
+    spec:
+      containers:
+        - name: vllm
+          image: {{ .Values.image | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["vllm","serve"]
+          args:
+            - Qwen/Qwen2.5-1.5B-Instruct
+            - --revision
+            - {{ .Values.revision | quote }}
+            - --host
+            - 0.0.0.0
+            - --enforce-eager
+            - --max-model-len
+            - "2048"
+            - --max-num-seqs
+            - "4"
+            - --kv-cache-memory-bytes
+            - {{ .Values.kv | quote }}
+{{ if .Values.monitor }}
+            - --otlp-traces-endpoint
+            - http://tempo:4317
+{{ end }}
+          env:
+            - {name: OMP_NUM_THREADS, value: "2"}
+          ports:
+            - {containerPort: 8000, name: http}
+          resources:
+            requests: {cpu: "2", memory: 5Gi}
+            limits: {cpu: "2", memory: 7Gi}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 110
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            timeoutSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - {name: cache, mountPath: /root/.cache/huggingface}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - name: cache
+          persistentVolumeClaim: {claimName: weights}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 1Gi}

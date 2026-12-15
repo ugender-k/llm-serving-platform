@@ -1,0 +1,7 @@
+image: llm-serving-platform:phase1-cpu
+monitor: false
+canary: false
+autoscale: false
+revision: main
+kv: "268435456"
+releaseId: initial
