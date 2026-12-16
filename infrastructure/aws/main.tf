@@ -14,6 +14,17 @@ provider "aws" {
   }
 }
 
+variable "existing" {
+  description = "Original SDK launch settings, supplied only when adopting the existing lab."
+  type = object({
+    name   = string
+    ami    = string
+    subnet = string
+    vpc    = string
+  })
+  default = null
+}
+
 variable "client_cidr" {
   type = string
   validation {
@@ -26,12 +37,14 @@ variable "public_key_path" {
   default = "~/.ssh/qwen-demo.pub"
 }
 data "aws_vpc" "default" {
+  count   = var.existing == null ? 1 : 0
   default = true
 }
 data "aws_subnets" "public" {
+  count = var.existing == null ? 1 : 0
   filter {
     name   = "vpc-id"
-    values = [data.aws_vpc.default.id]
+    values = [data.aws_vpc.default[0].id]
   }
   filter {
     name   = "default-for-az"
@@ -39,6 +52,7 @@ data "aws_subnets" "public" {
   }
 }
 data "aws_ami" "linux" {
+  count       = var.existing == null ? 1 : 0
   most_recent = true
   owners      = ["amazon"]
   filter {
@@ -51,12 +65,20 @@ data "aws_ami" "linux" {
   }
 }
 resource "aws_key_pair" "lab" {
-  key_name_prefix = "qwen-demo-"
-  public_key      = file(pathexpand(var.public_key_path))
+  key_name        = try(var.existing.name, null)
+  key_name_prefix = var.existing == null ? "qwen-demo-" : null
+  tags            = { Name = "qwen-demo" }
+  # EC2 imports may omit public key material. The wrapper checks it before import.
+  lifecycle {
+    ignore_changes = [public_key]
+  }
+  public_key = file(pathexpand(var.public_key_path))
 }
 resource "aws_security_group" "lab" {
-  name_prefix = "qwen-demo-"
-  vpc_id      = data.aws_vpc.default.id
+  name        = try(var.existing.name, null)
+  name_prefix = var.existing == null ? "qwen-demo-" : null
+  tags        = { Name = "qwen-demo" }
+  vpc_id      = var.existing == null ? data.aws_vpc.default[0].id : var.existing.vpc
   ingress {
     from_port   = 22
     to_port     = 22
@@ -71,9 +93,9 @@ resource "aws_security_group" "lab" {
   }
 }
 resource "aws_instance" "demo" {
-  ami                                  = data.aws_ami.linux.id
+  ami                                  = var.existing == null ? data.aws_ami.linux[0].id : var.existing.ami
   instance_type                        = "m7i-flex.large"
-  subnet_id                            = sort(data.aws_subnets.public.ids)[0]
+  subnet_id                            = var.existing == null ? sort(data.aws_subnets.public[0].ids)[0] : var.existing.subnet
   associate_public_ip_address          = true
   key_name                             = aws_key_pair.lab.key_name
   vpc_security_group_ids               = [aws_security_group.lab.id]
@@ -85,6 +107,7 @@ resource "aws_instance" "demo" {
     http_put_response_hop_limit = 1
   }
   root_block_device {
+    tags                  = { Name = "qwen-demo" }
     volume_type           = "gp3"
     volume_size           = 40
     encrypted             = true
