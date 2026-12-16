@@ -6,6 +6,10 @@ How much throughput can continuous batching buy before interactive latency suffe
 
 **Validation status** · The CPU server passed a live smoke test and streaming pilot. Main CI passed verification and image publication. Local kind served Qwen and recovered after pod deletion. A separate CI cluster tested autoscaling, canary promotion and rollback with a lightweight HTTP fixture. [Recovery evidence](docs/failure-analysis.md)
 
+## What changed with four active sequences?
+
+With four clients and a two-core CPU limit, raising the sequence limit from one to four improved output throughput by 35.4%. Median time to first text fell from 22.27 to 4.58 seconds, while subsequent tokens arrived more slowly. [400-request experiment and raw timings](docs/scheduler.md)
+
 ## CPU pilot
 
 Native Transformers gave the lowest single-client latency among configurations that passed all three short-answer checks. Dynamic INT8 led on throughput but continued past two requested short answers. [Measurements and limitations](docs/cpu-pilot.md)
