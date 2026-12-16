@@ -12,3 +12,6 @@ resources:
 maxLen: 2048
 maxSeqs: 4
 offline: false
+# Requires sustained candidate traffic during analysis.
+inferenceGate: false
+maxMeanLatencySeconds: 30
