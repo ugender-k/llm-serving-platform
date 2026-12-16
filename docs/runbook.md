@@ -20,7 +20,7 @@ In another terminal run `make smoke`. Port-forward must be restarted when its se
 
 Start with `make metrics` for Prometheus, Grafana, Metrics Server and Argo Rollouts. Run `PROFILE=standard make deploy`, then wait for the Deployment with `labctl rollout status deployment/inference --timeout=20m`. Use `make kind-smoke` for a model check from inside the pod and `make metrics-check` for the scrape and dashboard queries. A histogram may return NaN without requests in its lookback window. Generate load before interpreting latency.
 
-For optional logs and traces run `bash scripts/monitor.sh` and use `TRACING=true PROFILE=standard make deploy`. Keep TRACING=true on subsequent upgrades if using Tempo. It installs cluster-level controllers, CRDs and monitoring into the disposable kind cluster. Review chart versions with `helm --kube-context kind-inference list -n lab` and record them before experiments. Charts currently resolve from upstream repositories. Metrics Server skips kubelet TLS verification for this local cluster only.
+For logs and traces, follow the [observability guide](observability.md). It preserves an existing compact monitoring profile. Metrics Server skips kubelet TLS verification for this disposable cluster.
 
 Check that the node has headroom for another 5 GiB and two CPU cores. Run `PROFILE=standard HPA=true make deploy`. Confirm `labctl top pods` works. Inspect `labctl get hpa -w` during sustained traffic. A port-forward can trigger scale-up but cannot balance requests. For an in-cluster load source use the following from the repository root.
 

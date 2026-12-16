@@ -20,6 +20,10 @@ Native Transformers gave the lowest single-client latency among configurations t
 
 ![CPU comparison](docs/cpu-pilot.png)
 
+## Trace a request
+
+[Follow a playground request through Loki, Tempo and Prometheus](docs/observability.md). Two live probes matched log entries to their OpenTelemetry spans, with about 80% of engine time spent processing the prompt.
+
 ## First run
 
 Use an Apple Silicon Mac with Docker Desktop, Python, uv, Node 24 and Make. Start with four Docker CPUs and about 12 GiB of Docker memory on a 24 GB Mac. Check host memory pressure before adding workloads. The first startup requires internet access for images and model weights.

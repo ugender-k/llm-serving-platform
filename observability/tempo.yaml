@@ -1,0 +1,8 @@
+fullnameOverride: tempo
+tempo:
+  reportingEnabled: false
+  retention: 2h
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 768Mi}
+persistence: {enabled: false}

@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
+# Extend existing lab monitoring without changing its compact/full profile.
 set -euo pipefail
-bash scripts/metrics.sh
+cd "$(dirname "$0")/.."
+lab_helm() { helm --kube-context kind-inference -n lab "$@"; }
+if ! lab_helm status monitor >/dev/null 2>&1; then
+  PROFILE="${PROFILE:-compact}" bash scripts/metrics.sh
+else
+  helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
+fi
 helm repo add grafana https://grafana.github.io/helm-charts --force-update
 install_chart() {
-  helm upgrade --install --kube-context kind-inference -n lab --wait --timeout 12m "$@"
+  lab_helm upgrade --install "$1" "grafana/$2" --version "$3" \
+    -f "observability/$2.yaml" --wait --timeout 8m
 }
-install_chart tempo grafana/tempo --set fullnameOverride=tempo
-install_chart loki grafana/loki -f observability/loki.yaml
-install_chart collector grafana/alloy -f observability/alloy.yaml
-install_chart monitor prometheus-community/kube-prometheus-stack --version 96.2.2 -f observability/monitor.yaml -f observability/sources.yaml
+install_chart tempo tempo 1.24.4
+install_chart loki loki 7.7.0
+install_chart collector alloy 1.17.0
+lab_helm upgrade monitor prometheus-community/kube-prometheus-stack \
+  --version 96.2.2 --reuse-values -f observability/sources.yaml --wait --timeout 8m
