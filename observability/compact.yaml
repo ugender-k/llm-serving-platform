@@ -1,0 +1,19 @@
+# Collect only the lab service and operator metrics on a memory-limited kind node.
+kubeStateMetrics: {enabled: false}
+nodeExporter: {enabled: false}
+kubeApiServer: {enabled: false}
+kubelet: {enabled: false}
+kubeControllerManager: {enabled: false}
+coreDns: {enabled: false}
+kubeEtcd: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeProxy: {enabled: false}
+defaultRules: {create: false}
+prometheus:
+  prometheusSpec:
+    retention: 2h
+    walCompression: true
+grafana:
+  sidecar:
+    dashboards:
+      searchNamespace: lab

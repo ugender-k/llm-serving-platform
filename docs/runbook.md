@@ -18,9 +18,11 @@ In another terminal run `make smoke`. Port-forward must be restarted when its se
 
 ## Monitoring and scaling
 
-Run `bash scripts/monitor.sh` once. It installs cluster-level controllers, CRDs and monitoring into the disposable kind cluster. Review chart versions with `helm --kube-context kind-inference list -n lab` and record them before experiments. Charts currently resolve from upstream repositories. Metrics Server skips kubelet TLS verification for this local cluster only.
+Start with `make metrics` for Prometheus, Grafana, Metrics Server and Argo Rollouts. Run `PROFILE=standard make deploy`, then wait for the Deployment with `labctl rollout status deployment/inference --timeout=20m`. Use `make kind-smoke` for a model check from inside the pod and `make metrics-check` for the scrape and dashboard queries. A histogram may return NaN without requests in its lookback window. Generate load before interpreting latency.
 
-Run `PROFILE=standard HPA=true make deploy`. Confirm `labctl top pods` works. Inspect `labctl get hpa -w` during sustained traffic. A port-forward can trigger scale-up but cannot balance requests. For an in-cluster load source use the following from the repository root.
+For optional logs and traces run `bash scripts/monitor.sh` and use `TRACING=true PROFILE=standard make deploy`. Keep TRACING=true on subsequent upgrades if using Tempo. It installs cluster-level controllers, CRDs and monitoring into the disposable kind cluster. Review chart versions with `helm --kube-context kind-inference list -n lab` and record them before experiments. Charts currently resolve from upstream repositories. Metrics Server skips kubelet TLS verification for this local cluster only.
+
+Check that the node has headroom for another 5 GiB and two CPU cores. Run `PROFILE=standard HPA=true make deploy`. Confirm `labctl top pods` works. Inspect `labctl get hpa -w` during sustained traffic. A port-forward can trigger scale-up but cannot balance requests. For an in-cluster load source use the following from the repository root.
 
 ```sh
 labctl create configmap load-client --from-file=benchmarks/locustfile.py --dry-run=client -o yaml | labctl apply -f -
@@ -47,3 +49,21 @@ labctl get rollout,analysisrun,rs -w
 For a published image set IMAGE to a pullable GHCR SHA tag. Use a new RELEASE_ID for every trial. Three successful candidate scrape checks permit promotion. Missing targets fail closed. Scrape health does not detect bad answers. Validate model output separately. An abort returns traffic to stable while desired state remains degraded. Restore the exact previous Helm values and verify Healthy. Inspect analysis runs and events before retrying.
 
 For cleanup, `kind delete cluster --name inference` destroys all workloads and volumes in this dedicated cluster.
+
+## Compact local setup
+
+For Qwen plus monitoring, use 12 GiB of Docker memory if available. A 7.75 GiB node experienced severe memory pressure and control-plane timeouts during startup. Stop the Compose workload first. Keep the kind cluster and its cache across restarts.
+
+```sh
+make cluster
+PROFILE=compact make metrics
+PROFILE=compact make deploy
+make kind-smoke
+make metrics-check
+```
+
+The compact profile sets one active sequence, 1024 tokens, a 128 MiB KV pool and a fixed Qwen revision. After a successful first download, use `PROFILE=compact OFFLINE=true make deploy` to avoid Hub lookups. The served model name remains Qwen/Qwen2.5-1.5B-Instruct. Preserve both flags when updating the cached deployment. A fresh PVC must be populated before offline mode works.
+
+The disposable CI cluster uses a Python HTTP fixture with 100 millicores requested and a 350 millicore limit. It exercises the same probes, HPA and rollout templates with a generated CPU load and failed scrape. It does not run inference. See [integration results](https://github.com/ugender-k/llm-serving-platform/actions/runs/49614242765) for the two-replica test.
+
+Run `make kind-ui` to open loopback tunnels on 8000 and 3000 and the React playground on 5173. Stop any previous listeners first. Visit [the playground](http://127.0.0.1:5173/) and [the inference dashboard](http://127.0.0.1:3000/d/qwen-lab). Use admin and the password from the local Grafana secret described above. Run `make kind-load` to send three concurrent requests. A pod replacement closes its port-forward, so restart the helper after recovery.

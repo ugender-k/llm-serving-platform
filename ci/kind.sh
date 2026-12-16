@@ -22,6 +22,8 @@ bash scripts/failure.sh crash
 k wait pod -l app=inference --for=condition=Ready --timeout=120s
 test "$old" != "$(k get pods -l app=inference -o jsonpath='{.items[0].metadata.uid}')"
 echo "Recovered after pod deletion"
+# The fixture checks the scrape and query syntax. Only Qwen emits vLLM series.
+python3 scripts/metrics-check.py
 k port-forward service/inference 18081:8000 > /tmp/lab-forward.log 2>&1 &
 forward=$!
 curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://localhost:18081/load

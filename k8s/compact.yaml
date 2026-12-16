@@ -1,0 +1,6 @@
+# Single-replica profile for Docker Desktop with ~8 GiB available.
+monitor: true
+maxLen: 1024
+maxSeqs: 1
+kv: "134217728"
+revision: "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"

@@ -9,3 +9,6 @@ tracing: false
 resources:
   requests: {cpu: "2", memory: 5Gi}
   limits: {cpu: "2", memory: 7Gi}
+maxLen: 2048
+maxSeqs: 4
+offline: false

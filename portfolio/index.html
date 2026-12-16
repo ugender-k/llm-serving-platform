@@ -45,5 +45,14 @@
 <h3>AWS demo · smoke test passed</h3>
 <div class="flow"><div>Local browser<em>React playground</em></div><span>→</span><div>SSH tunnel<em>Operator access</em></div><span>→</span><div>EC2 · Mumbai<em>Docker · vLLM</em></div></div>
 <p>An on-demand m7i-flex.large instance in Mumbai served a test request over an SSH connection and returned “Paris” for the capital of France. The verification script then stopped the instance. The recorded stream comes from the Mac. The public page serves static files from GitHub Pages. Watching the recording never calls the model.</p>
+</section>
+<section id="recovery"><small>05 &nbsp; / &nbsp; KUBERNETES</small>
+<h2>What happened when the pod disappeared?</h2>
+<p>After I deleted the only Qwen pod, Kubernetes started a replacement using weights cached on a persistent volume. The service was unavailable during recovery.</p>
+<div class="flow"><div>0 seconds<em>Pod deletion</em></div><span>→</span><div>31 seconds<em>Replacement ready</em></div><span>→</span><div>33 seconds<em>Correct answer received</em></div></div>
+<h3>One active request, two waiting</h3>
+<p>Three simultaneous requests each generated 48 tokens. They finished in 15.27, 30.36 and 45.27 seconds. Prometheus captured the queue draining on a single local replica configured for one active sequence.</p>
+<a href="kind-queue.csv" download>Download queue samples ↓</a>
+<aside><b>Separate scaling and rollout test</b><br>A disposable cluster used a small HTTP test server to exercise autoscaling and rollback. It scaled to two ready replicas, promoted a healthy revision and restored both stable replicas when the next revision failed its metrics check. <a href="https://github.com/ugender-k/llm-serving-platform/actions/runs/49614242765">View CI run ↗</a></aside>
 </section></main><footer>Ugendar Kethavath &nbsp; / &nbsp; Applied AI</footer>
 <script src="data.js"></script><script src="chart.js"></script></body></html>
