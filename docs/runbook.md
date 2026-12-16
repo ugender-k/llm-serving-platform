@@ -67,3 +67,16 @@ The compact profile sets one active sequence, 1024 tokens, a 128 MiB KV pool and
 The disposable CI cluster uses a Python HTTP fixture with 100 millicores requested and a 350 millicore limit. It exercises the same probes, HPA and rollout templates with a generated CPU load and failed scrape. It does not run inference. See [integration results](https://github.com/ugender-k/llm-serving-platform/actions/runs/49614242765) for the two-replica test.
 
 Run `make kind-ui` to open loopback tunnels on 8000 and 3000 and the React playground on 5173. Stop any previous listeners first. Visit [the playground](http://127.0.0.1:5173/) and [the inference dashboard](http://127.0.0.1:3000/d/qwen-lab). Use admin and the password from the local Grafana secret described above. Run `make kind-load` to send three concurrent requests. A pod replacement closes its port-forward, so restart the helper after recovery.
+
+### Candidate inference checks
+
+For the full Argo profile, enable `--set inferenceGate=true` in the Helm
+upgrade only when you can drive continuous traffic through the rollout.
+The default gate checks scrape health. The additional gate samples one-minute
+windows three times, starting after 30 seconds. It requires recent completions,
+mean server latency at most 30 seconds (set `maxMeanLatencySeconds` to tune)
+and no increase in vLLM engine errors. Missing metrics or idle candidates
+fail closed. This does not detect incorrect text or upstream HTTP errors.
+CI uses synthetic counters for good, slow and erroring candidates and a
+separate HTTP 503 scrape failure. Inspect `kubectl --context kind-inference
+-n lab get analysisruns` for the decision.

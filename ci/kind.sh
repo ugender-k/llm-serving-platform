@@ -43,12 +43,14 @@ stable=$(k get rollout inference -o jsonpath='{.status.stableRS}')
 test "$first" != "$stable"
 k get analysisruns
 test "$(k get analysisrun -o jsonpath='{.items[0].status.phase}')" = Successful
-deploy --set canary=true --set-string releaseId=broken
-check_phase Degraded
-k get analysisruns
-test "$(k get analysisrun --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].status.phase}')" = Failed
-test "$(k get rollout inference -o jsonpath='{.status.stableRS}')" = "$stable"
-k wait rs/"inference-$stable" --for=jsonpath='{.status.readyReplicas}'=2 --timeout=150s
-echo "Failed metrics gate restored both stable replicas"
-deploy --set canary=true --set-string releaseId=good
-check_phase Healthy
+for scenario in broken slow errors; do
+  deploy --set canary=true --set-string releaseId="$scenario"
+  check_phase Degraded
+  k get analysisruns
+  test "$(k get analysisrun --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].status.phase}')" = Failed
+  test "$(k get rollout inference -o jsonpath='{.status.stableRS}')" = "$stable"
+  k wait rs/"inference-$stable" --for=jsonpath='{.status.readyReplicas}'=2 --timeout=150s
+  echo "$scenario gate restored both stable replicas"
+  deploy --set canary=true --set-string releaseId=good
+  check_phase Healthy
+done

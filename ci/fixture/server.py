@@ -30,6 +30,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/plain; version=0.0.4")
         self.end_headers()
         self.wfile.write(b"fixture_ready 1\n")
+        if self.path == "/metrics":
+            # Synthetic monotonic counters isolate the PromQL decision from model speed.
+            ticks = int(time.monotonic())
+            scenario = os.getenv("FIXTURE_SCENARIO")
+            latency = 90 if scenario == "slow" else 1
+            errors = ticks if scenario == "errors" else 0
+            self.wfile.write((
+                f'vllm:e2e_request_latency_seconds_count {ticks}\n'
+                f'vllm:e2e_request_latency_seconds_sum {ticks * latency}\n'
+                f'vllm:request_success_total{{finished_reason="error"}} {errors}\n'
+            ).encode())
 
 
 threading.Thread(target=load, daemon=True).start()

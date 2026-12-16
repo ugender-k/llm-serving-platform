@@ -69,3 +69,22 @@ cp runs/matched.json runs/mac-metrics/
 Use `python3 benchmarks/paired.py runs/mac-metrics/raw.jsonl runs/ec2-EXAMPLE/raw.jsonl portfolio/cloud-comparison.csv` with the actual EC2 folder. This pairs fresh instrumented runs. The one-command EC2 report uses the original CPU pilot Mac column for historical context. Use the paired export for the measured server timings.
 
 [Paired results](../portfolio/cloud-comparison.csv) cover 72 requests with no errors. All six groups consumed 1,918 input tokens and generated 182 output tokens each. At concurrency one, EC2 started sooner (1.10 vs 2.68 seconds mean TTFT), but needed 506 ms per output token against 221 ms on the Mac. At four clients, EC2 served 1.79 tokens/s and the Mac served 4.75. The EC2 host was near full CPU utilization with a one-sequence scheduling limit. These data do not establish which limit dominates. Use one client for the cloud demo. A follow-up trial should vary the sequence limit while holding CPU quota and the prompts fixed.
+
+## Isolate the scheduler on kind
+
+Start with an idle offline compact release in the lab namespace, with weights
+already cached. Run `bash scripts/scheduler-study.sh`. The script changes the
+single deployment temporarily, so expect a service interruption and reconnect
+any existing port forwards afterwards. Avoid concurrent Helm changes. It saves
+the original release revision and rolls back on exit. If interrupted by a host
+restart, inspect `helm --kube-context kind-inference -n lab history lab` and
+roll back to the pre-study revision.
+
+Each arm warms up once, then sends the same 200 SQuAD questions through four
+closed-loop clients with an eight-token cap and distinct cache salts. Only
+the active sequence limit changes from one to four. Read the per-request
+JSON and report under `runs/scheduler-*/`. First text measures client-observed
+time including forwarding and queueing. The short outputs emphasize prefill.
+Compare output token counts alongside throughput, and repeat in reverse order
+before generalizing from a single pass. P99 is the third slowest of 200
+successful requests using the nearest-rank estimator.

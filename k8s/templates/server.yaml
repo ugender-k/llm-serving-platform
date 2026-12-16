@@ -83,6 +83,8 @@ spec:
             - {name: HF_HUB_OFFLINE, value: "1"}
 {{ end }}
 {{ if eq .Values.image "lab-fixture:ci" }}
+            - name: FIXTURE_SCENARIO
+              value: {{ .Values.releaseId | quote }}
             - name: FIXTURE_FAIL
               value: {{ ternary "yes" "no" (eq .Values.releaseId "broken") | quote }}
 {{ end }}

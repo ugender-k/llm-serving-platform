@@ -17,4 +17,26 @@ spec:
           address: http://prometheus-operated:9090
           query: |
             min(up{namespace="lab",service="inference",revision="{{ "{{args.hash}}" }}"}) or vector(0)
+{{ if .Values.inferenceGate }}
+    - name: inference-health
+      initialDelay: 30s
+      count: 3
+      interval: 20s
+      failureLimit: 0
+      successCondition: result[0] == 1
+      provider:
+        prometheus:
+          address: http://prometheus-operated:9090
+          query: |
+            {{- $selector := `namespace="lab",service="inference",revision="{{args.hash}}"` }}
+            (
+              (sum(increase(vllm:e2e_request_latency_seconds_count{ {{ $selector }} }[1m])) >= bool 1)
+              *
+              (sum(increase(vllm:e2e_request_latency_seconds_sum{ {{ $selector }} }[1m]))
+                / clamp_min(sum(increase(vllm:e2e_request_latency_seconds_count{ {{ $selector }} }[1m])), 1)
+                <= bool {{ .Values.maxMeanLatencySeconds }})
+              *
+              (sum(increase(vllm:request_success_total{ {{ $selector }},finished_reason="error"}[1m])) == bool 0)
+            ) or vector(0)
+{{ end }}
 {{ end }}
