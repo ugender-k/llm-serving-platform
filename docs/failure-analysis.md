@@ -23,3 +23,21 @@ After deleting the only serving pod, the new pod had a different UID, reached Re
 ## Separate CI exercise
 
 [Main integration run](https://github.com/ugender-k/llm-serving-platform/actions/runs/49614242765) used an HTTP test fixture. HPA reached two ready pods. A healthy revision passed the Prometheus gate, then a revision returning HTTP 503 on /metrics failed analysis. Both replicas returned to the stable revision. Two live Qwen replicas were not tested.
+
+## Isolated startup and memory failures
+
+[CI run 49697439436](https://github.com/ugender-k/llm-serving-platform/actions/runs/49697439436)
+verified two failures in a disposable kind cluster. The test inspected the
+container termination reason and exit code before redeploying the healthy
+fixture and waiting for the Deployment to become available.
+
+| Injection | Observed termination | Recovery |
+|---|---|---|
+| Exit before binding the HTTP port | Error, 42 | Healthy fixture redeployed |
+| Allocate 180 MiB inside a 128 MiB container | OOMKilled, 137 | Healthy fixture redeployed |
+
+These checks exercise Kubernetes with a small Python server. They do not
+establish a minimum memory allocation for Qwen. Recovery in these two tests
+is scripted. Separately, Argo automatically returned to both stable replicas
+when the candidate scrape failed, its synthetic mean latency reached 90
+seconds, or its synthetic engine error count increased.
