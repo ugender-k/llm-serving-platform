@@ -5,6 +5,13 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+# The disposable CI pod has a 128 MiB memory limit.
+if os.getenv("FIXTURE_SCENARIO") == "startup-failure":
+    raise SystemExit(42)
+if os.getenv("FIXTURE_SCENARIO") == "oom":
+    pressure = bytearray(180 * 1024 * 1024)
+    raise SystemExit("Expected the container memory limit to terminate the process")
+
 busy_until = 0
 
 
