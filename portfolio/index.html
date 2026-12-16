@@ -35,6 +35,19 @@
 <p>All 400 requests succeeded. Each setting saw the same 200 prompts, with isolated prefixes, a 128 MiB KV cache and an eight-token output cap. Time per token is estimated from the stream after first text. One pass per setting limits what we can conclude about longer conversations.</p>
 <a href="scheduler.csv" download>Download 400 request timings ↓</a>
 </section>
+<section id="cache">
+<small>01C &nbsp; / &nbsp; KV CACHE</small>
+<h2>When do two prompts fit?</h2>
+<p>Two long requests needed twelve cache blocks. The 32 MiB cache had nine. With 128 MiB, both fit, and the median time to finish the pair fell by 5%. In four of six long pairs with the larger cache, both users waited over 28 seconds for the first words.</p>
+<div class="timing"><table><thead><tr><th>Input tokens each</th><th>Cache</th><th>Earlier first text (s)</th><th>Later first text (s)</th><th>Both finished (s)</th></tr></thead><tbody>
+<tr><td>74</td><td>32 MiB</td><td>2.012</td><td>4.016</td><td>6.108</td></tr>
+<tr><td>74</td><td>128 MiB</td><td>2.023</td><td>4.022</td><td>6.034</td></tr>
+<tr><td>682</td><td>32 MiB</td><td>14.515</td><td>31.028</td><td>33.145</td></tr>
+<tr><td>682</td><td>128 MiB</td><td>28.651</td><td>29.240</td><td>31.475</td></tr>
+</tbody></table></div>
+<p>Each row shows medians across six pairs. All 48 requests completed with eight output tokens each. Two CPU cores, two active slots, isolated prefixes and a fixed 1,024-token context limit. The second pass reversed the cache order.</p>
+<a href="cache-context.csv" download>Download all 24 pairs ↓</a>
+</section>
 <section id="cloud">
 <small>02 &nbsp; / &nbsp; MUMBAI vs LOCAL</small>
 <h2>Where does the user wait?</h2>
