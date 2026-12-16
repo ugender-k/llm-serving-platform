@@ -46,9 +46,9 @@
 <a href="cloud-comparison.csv" download>Download paired measurements ↓</a>
 </section>
 <section id="demo"><small>03 &nbsp; / &nbsp; RECORDED DEMO</small><h2>Watch a response stream</h2>
-<p>This real-time replay uses the recorded text and timestamps from a local vLLM API call. First text measures the wait until visible output. The token count comes from the server when generation finishes.</p>
+<p>This live capture shows a request to Qwen running on local Kubernetes through a loopback tunnel. First text measures the wait until visible output. The token count comes from the server when generation finishes.</p>
 <video controls preload="metadata" playsinline poster="poster.jpg" aria-label="Silent recording of Qwen answering a prompt using the local API" src="demo.mp4"></video>
-<details><summary>Read the prompt and response</summary><p>In two sentences, explain why a streaming chat API can show the first words before the full answer is ready.</p><p id="transcript"></p></details></section>
+<details><summary>Read the prompt and response</summary><p>Why can a streaming API show text before the model finishes? Answer in one short sentence.</p><p id="transcript"></p></details></section>
 <section id="design"><small>04 &nbsp; / &nbsp; ARCHITECTURE</small><h2>Two ways to run the model</h2>
 <h3>Local experiment · measured</h3>
 <div class="flow"><div>Streaming client<em>Python · SQuAD</em></div><span>→</span><div class="split"><div>Docker · vLLM<em>Concurrent requests</em></div><div>macOS · Transformers<em>BF16 or dynamic INT8</em></div></div><span>→</span><div>Run reports<em>Latency · tokens/s</em></div></div>
