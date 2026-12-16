@@ -1,10 +1,18 @@
 grafana:
   additionalDataSources:
     - name: Loki
+      uid: lab-loki
       type: loki
       url: http://loki:3100
       access: proxy
+      jsonData:
+        derivedFields:
+          - name: TraceID
+            matcherRegex: 'otel-([0-9a-f]{32})'
+            datasourceUid: lab-tempo
+            url: '$${__value.raw}'
     - name: Tempo
+      uid: lab-tempo
       type: tempo
       url: http://tempo:3200
       access: proxy

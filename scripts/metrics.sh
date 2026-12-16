@@ -13,4 +13,7 @@ if [[ "${PROFILE:-}" == compact ]]; then
 else
   set --
 fi
+if helm --kube-context kind-inference -n lab status collector >/dev/null 2>&1; then
+  set -- "$@" -f observability/sources.yaml
+fi
 install_lab_chart monitor prometheus-community/kube-prometheus-stack --version 96.2.2 -f observability/monitor.yaml "$@"

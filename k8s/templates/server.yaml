@@ -75,10 +75,17 @@ spec:
             - --kv-cache-memory-bytes
             - {{ .Values.kv | quote }}
 {{ if .Values.tracing }}
+            - --enable-log-requests
+            - --max-log-len
+            - "0"
             - --otlp-traces-endpoint
             - http://tempo:4317
 {{ end }}
           env:
+{{ if .Values.tracing }}
+            - {name: OTEL_SERVICE_NAME, value: qwen-inference}
+            - {name: VLLM_LOGGING_LEVEL, value: INFO}
+{{ end }}
 {{ if .Values.offline }}
             - {name: HF_HUB_OFFLINE, value: "1"}
 {{ end }}

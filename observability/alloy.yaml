@@ -31,3 +31,16 @@ alloy:
           url = "http://loki:3100/loki/api/v1/push"
         }
       }
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 384Mi}
+rbac:
+  namespaces: [lab]
+  rules:
+    - apiGroups: [""]
+      resources: [pods]
+      verbs: [get, list, watch]
+    - apiGroups: [""]
+      resources: [pods/log]
+      verbs: [get]
+configReloader: {enabled: false}
