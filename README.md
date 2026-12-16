@@ -10,6 +10,10 @@ How much throughput can continuous batching buy before interactive latency suffe
 
 With four clients and a two-core CPU limit, raising the sequence limit from one to four improved output throughput by 35.4%. Median time to first text fell from 22.27 to 4.58 seconds, while subsequent tokens arrived more slowly. [400-request experiment and raw timings](docs/scheduler.md)
 
+## Does a larger KV cache help?
+
+At 682 input tokens per request, increasing cache capacity from 32 to 128 MiB reduced the median time to finish a pair by 5%. The first visible response often took longer. [Cache experiment and timings](docs/cache-context.md)
+
 ## CPU pilot
 
 Native Transformers gave the lowest single-client latency among configurations that passed all three short-answer checks. Dynamic INT8 led on throughput but continued past two requested short answers. [Measurements and limitations](docs/cpu-pilot.md)
