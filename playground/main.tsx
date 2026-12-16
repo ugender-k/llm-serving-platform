@@ -8,18 +8,28 @@ function Lab(){
   const [limit, cap] = useState(128)
   const [status, set] = useState('Ready')
   const [stats, update] = useState(['—','—','—'])
+  const [trace, showTrace] = useState('')
   const controller = useRef<AbortController|null>(null)
   const busy = status === 'Streaming'
   async function run(){
     const abort = new AbortController()
     controller.current = abort
     set('Streaming'); write(''); update(['—','—','—'])
+    const tracing = (import.meta as any).env.VITE_TRACING === 'true'
+    const traceId = tracing ? crypto.randomUUID().replace(/-/g, '') : ''
+    showTrace(traceId)
+    const headers = new Headers({'Content-Type':'application/json'})
+    if (traceId) {
+      const parent = crypto.randomUUID().replace(/-/g, '').slice(0,16)
+      headers.set('traceparent', '00-'+traceId+'-'+parent+'-01')
+    }
     const start = performance.now()
     let first = '', tokens = '—', buffer = ''
     try {
       const response = await fetch('/v1/chat/completions',{
-        method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json'},
+        method:'POST',signal:abort.signal,headers,
         body:JSON.stringify({model:'Qwen/Qwen2.5-1.5B-Instruct',messages:[{role:'user',content:prompt}],
+          request_id:traceId ? 'otel-'+traceId : undefined,
           temperature:0,max_tokens:limit,stream:true,stream_options:{include_usage:true}})
       })
       if(!response.ok || !response.body) throw Error('Server returned '+response.status)
@@ -56,6 +66,7 @@ function Lab(){
       {[32,64,128,256,512].map(n=><option key={n}>{n}</option>)}</select>
       <button disabled={!busy&&!prompt.trim()} onClick={()=>busy?controller.current?.abort():run()}>
         {busy?'Stop':'Run prompt ↗'}</button></footer>
+    {trace && <p>Trace ID <code style={{overflowWrap:'anywhere'}}>{trace}</code></p>}
     <h2>Response</h2><article>{output || (busy?'Waiting for first text…':'Run a prompt to see streamed output.')}</article>
   </main>
 }
