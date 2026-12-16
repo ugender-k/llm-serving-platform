@@ -77,5 +77,14 @@
 <p>Three simultaneous requests each generated 48 tokens. They finished in 15.27, 30.36 and 45.27 seconds. Prometheus captured the queue draining on a single local replica configured for one active sequence.</p>
 <a href="kind-queue.csv" download>Download queue samples ↓</a>
 <aside><b>Separate scaling and rollout test</b><br>A disposable cluster used a small HTTP test server to exercise autoscaling and rollback. It scaled to two ready replicas, promoted a healthy revision and restored both stable replicas when the next revision failed its metrics check. <a href="https://github.com/ugender-k/llm-serving-platform/actions/runs/49614242765">View CI run ↗</a></aside>
+</section>
+<section id="observability"><small>06 &nbsp; / &nbsp; OBSERVABILITY</small>
+<h2>Where did the time go?</h2>
+<p>In two short Qwen requests, processing the prompt took about 80% of the engine time. Neither request spent even a millisecond in the queue.</p>
+<div class="timing"><table><thead><tr><th>Trace</th><th>Queue</th><th>Prefill</th><th>Decode</th><th>Engine total</th></tr></thead><tbody>
+<tr><td>A</td><td>0.17 ms</td><td>1,512.82 ms</td><td>372.36 ms</td><td>1,896.11 ms</td></tr>
+<tr><td>B</td><td>0.02 ms</td><td>1,375.79 ms</td><td>354.83 ms</td><td>1,738.57 ms</td></tr>
+</tbody></table></div>
+<p>Alloy collected the inference logs. I matched each Loki request ID to its OpenTelemetry span in Tempo and checked the Prometheus completion counter. Engine totals include overhead and exclude the browser round trip. These two traces illustrate how to diagnose a request.</p>
 </section></main><footer>Ugendar Kethavath &nbsp; / &nbsp; Applied AI</footer>
 <script src="data.js"></script><script src="chart.js"></script></body></html>
