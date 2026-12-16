@@ -2,6 +2,8 @@ import React, {useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
 
+declare const __LAB_TRACING__: boolean
+
 function Lab(){
   const [prompt, edit] = useState('Explain continuous batching in three sentences.')
   const [output, write] = useState('')
@@ -15,7 +17,7 @@ function Lab(){
     const abort = new AbortController()
     controller.current = abort
     set('Streaming'); write(''); update(['—','—','—'])
-    const tracing = (import.meta as any).env.VITE_TRACING === 'true'
+    const tracing = __LAB_TRACING__
     const traceId = tracing ? crypto.randomUUID().replace(/-/g, '') : ''
     showTrace(traceId)
     const headers = new Headers({'Content-Type':'application/json'})
