@@ -61,15 +61,17 @@ spec:
           command: ["vllm","serve"]
           args:
             - Qwen/Qwen2.5-1.5B-Instruct
+            - --served-model-name
+            - Qwen/Qwen2.5-1.5B-Instruct
             - --revision
             - {{ .Values.revision | quote }}
             - --host
             - 0.0.0.0
             - --enforce-eager
             - --max-model-len
-            - "2048"
+            - {{ .Values.maxLen | quote }}
             - --max-num-seqs
-            - "4"
+            - {{ .Values.maxSeqs | quote }}
             - --kv-cache-memory-bytes
             - {{ .Values.kv | quote }}
 {{ if .Values.tracing }}
@@ -77,11 +79,15 @@ spec:
             - http://tempo:4317
 {{ end }}
           env:
+{{ if .Values.offline }}
+            - {name: HF_HUB_OFFLINE, value: "1"}
+{{ end }}
 {{ if eq .Values.image "lab-fixture:ci" }}
             - name: FIXTURE_FAIL
               value: {{ ternary "yes" "no" (eq .Values.releaseId "broken") | quote }}
 {{ end }}
             - {name: OMP_NUM_THREADS, value: "2"}
+            - {name: VLLM_CPU_OMP_THREADS_BIND, value: "nobind"}
           ports:
             - {containerPort: 8000, name: http}
           resources:

@@ -20,3 +20,11 @@ cluster:
 	bash scripts/cluster.sh
 deploy:
 	bash scripts/deploy.sh
+
+.PHONY: metrics kind-smoke metrics-check
+metrics:
+	bash scripts/metrics.sh
+kind-smoke:
+	bash scripts/kind-smoke.sh
+metrics-check:
+	python3 scripts/metrics-check.py
