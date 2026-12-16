@@ -108,3 +108,8 @@ comes first in each of three blocks. It records pair completion time,
 the earlier and later first text, and the change in the engine preemption
 counter. Read the two CSV files in the printed runs directory. With three
 pairs per cell report medians and ranges, avoiding tail percentile claims.
+
+Repeat with `bash scripts/cache-context.sh reverse` to run 128 MiB before
+32 MiB. Combine both passes by cache size and input token count. Keep each
+pair together when aggregating. The earlier and later first-text times are
+the minimum and maximum within a pair, not fixed client identities.

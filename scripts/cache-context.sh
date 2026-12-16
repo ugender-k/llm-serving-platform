@@ -46,8 +46,13 @@ measure() {
   python3 -m benchmarks.cache_context "$seq" "$study/$seq.csv" --url "http://127.0.0.1:$port"
   stop_forward
 }
+case "${1:-forward}" in
+  forward) sizes=(32 128) ;;
+  reverse) sizes=(128 32) ;;
+  *) echo 'Expected forward or reverse' >&2; exit 2 ;;
+esac
 restore=true
-for mib in 32 128; do
+for mib in "${sizes[@]}"; do
   lab_helm upgrade lab k8s --reuse-values --set maxSeqs=2 \
     --set-string kv="$((mib*1024*1024))" --wait --timeout 5m
   lab_kube rollout status deployment/inference --timeout=5m
