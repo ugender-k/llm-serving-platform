@@ -17,6 +17,32 @@ k create namespace lab
 bash scripts/metrics.sh
 deploy --set autoscale=true
 k rollout status deploy/inference --timeout=180s
+# Record the actual container termination before restoring the known good release.
+for scenario in startup-failure oom; do
+  deploy --set autoscale=true --set-string releaseId="$scenario"
+  expected=Error:42
+  if [[ "$scenario" == oom ]]; then expected=OOMKilled:137; fi
+  observed=
+  for _ in {1..60}; do
+    observed=$(k get pods -l app=inference -o json | python3 -c '
+import json,sys
+for pod in json.load(sys.stdin)["items"]:
+    if pod["metadata"]["annotations"].get("lab/release") != sys.argv[1]:
+        continue
+    for c in pod["status"].get("containerStatuses", []):
+        for key in ("lastState", "state"):
+            t = c.get(key, {}).get("terminated")
+            if t:
+                print(t["reason"], t["exitCode"], sep=":")
+' "$scenario")
+    if grep -qx "$expected" <<< "$observed"; then break; fi
+    sleep 2
+  done
+  grep -qx "$expected" <<< "$observed"
+  deploy --set autoscale=true
+  k rollout status deploy/inference --timeout=180s
+  echo "Recovered from $scenario ($expected)"
+done
 old=$(k get pods -l app=inference -o jsonpath='{.items[0].metadata.uid}')
 bash scripts/failure.sh crash
 k wait pod -l app=inference --for=condition=Ready --timeout=120s
