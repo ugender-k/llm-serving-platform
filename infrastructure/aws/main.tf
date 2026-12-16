@@ -93,21 +93,27 @@ resource "aws_security_group" "lab" {
   }
 }
 resource "aws_instance" "demo" {
-  ami                                  = var.existing == null ? data.aws_ami.linux[0].id : var.existing.ami
-  instance_type                        = "m7i-flex.large"
-  subnet_id                            = var.existing == null ? sort(data.aws_subnets.public[0].ids)[0] : var.existing.subnet
-  associate_public_ip_address          = true
+  ami           = var.existing == null ? data.aws_ami.linux[0].id : var.existing.ami
+  instance_type = "m7i-flex.large"
+  subnet_id     = var.existing == null ? sort(data.aws_subnets.public[0].ids)[0] : var.existing.subnet
+  # A stopped imported instance has no current public address. Keep its launch setting.
+  associate_public_ip_address          = var.existing == null ? true : null
   key_name                             = aws_key_pair.lab.key_name
   vpc_security_group_ids               = [aws_security_group.lab.id]
   instance_initiated_shutdown_behavior = "stop"
   user_data                            = file("${path.module}/bootstrap.sh")
   user_data_replace_on_change          = true
+  # EC2 cannot return this Terraform-only preference on import.
+  # Keep comparing the actual bootstrap content.
+  lifecycle {
+    ignore_changes = [user_data_replace_on_change]
+  }
   metadata_options {
     http_tokens                 = "required"
     http_put_response_hop_limit = 1
   }
   root_block_device {
-    tags                  = { Name = "qwen-demo" }
+    tags                  = { Name = "qwen-demo", Project = "qwen-on-demand" }
     volume_type           = "gp3"
     volume_size           = 40
     encrypted             = true
