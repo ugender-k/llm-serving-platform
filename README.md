@@ -24,6 +24,10 @@ Native Transformers gave the lowest single-client latency among configurations t
 
 [Follow a playground request through Loki, Tempo and Prometheus](docs/observability.md). Two live probes matched log entries to their OpenTelemetry spans, with about 80% of engine time spent processing the prompt.
 
+## Local continuous delivery
+
+[Deploy a verified main image by digest](docs/delivery.md). The local watcher checks GitHub Actions, upgrades the offline kind release and rolls back if Qwen fails an inference check.
+
 ## First run
 
 Use an Apple Silicon Mac with Docker Desktop, Python, uv, Node 24 and Make. Start with four Docker CPUs and about 12 GiB of Docker memory on a 24 GB Mac. Check host memory pressure before adding workloads. The first startup requires internet access for images and model weights.

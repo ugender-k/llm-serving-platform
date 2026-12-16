@@ -36,3 +36,11 @@ kind-load:
 .PHONY: kind-ui
 kind-ui:
 	bash scripts/kind-ui.sh
+
+.PHONY: cd-plan cd-once cd-watch
+cd-plan:
+	python3 scripts/deliver.py --plan
+cd-once:
+	python3 scripts/deliver.py
+cd-watch:
+	python3 scripts/deliver.py --watch
