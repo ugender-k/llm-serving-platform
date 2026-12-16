@@ -66,7 +66,7 @@ The compact profile sets one active sequence, 1024 tokens, a 128 MiB KV pool and
 
 The disposable CI cluster uses a Python HTTP fixture with 100 millicores requested and a 350 millicore limit. It exercises the same probes, HPA and rollout templates with a generated CPU load and failed scrape. It does not run inference. See [integration results](https://github.com/ugender-k/llm-serving-platform/actions/runs/49614242765) for the two-replica test.
 
-Run `make kind-ui` to open loopback tunnels on 8000 and 3000 and the React playground on 5173. Stop any previous listeners first. Visit [the playground](http://127.0.0.1:5173/) and [the inference dashboard](http://127.0.0.1:3000/d/qwen-lab). Use admin and the password from the local Grafana secret described above. Run `make kind-load` to send three concurrent requests. A pod replacement closes its port-forward, so restart the helper after recovery.
+Run `make kind-ui` to open loopback tunnels on 8000 and 3000 and the React playground on 5173. Stop any previous listeners first. Visit [the playground](http://127.0.0.1:5173/) and [the inference dashboard](http://127.0.0.1:3000/d/qwen-lab). Use admin and the password from the local Grafana secret described above. Run `make kind-load` to send three concurrent requests. The UI helper reconnects its tunnels after pod replacement. Retry any interrupted requests after readiness. See [local delivery](delivery.md) for automatic image upgrades and rollback.
 
 ### Candidate inference checks
 
