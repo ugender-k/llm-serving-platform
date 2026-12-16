@@ -88,3 +88,23 @@ time including forwarding and queueing. The short outputs emphasize prefill.
 Compare output token counts alongside throughput, and repeat in reverse order
 before generalizing from a single pass. P99 is the third slowest of 200
 successful requests using the nearest-rank estimator.
+
+## Cache capacity and prompt length
+
+On an idle offline compact lab, run `bash scripts/cache-context.sh` from
+the repository root. This replaces the single local inference pod twice,
+interrupts existing tunnels and restores the prior Helm revision on exit.
+Do not deploy other changes during the experiment. If the host restarts,
+check the release history and restore the pre-experiment revision using
+`helm --kube-context kind-inference -n lab rollback lab REVISION --wait`.
+Restart local tunnels after the experiment.
+
+Each cache size uses two active slots, a 1,024-token model limit and two
+concurrent clients. A barrier releases the requests together. Each sends
+the same synthetic list followed by a counting instruction with a unique
+cache salt. The server reports input length including the chat template.
+The runner excludes one warm-up pair per pod and alternates which size
+comes first in each of three blocks. It records pair completion time,
+the earlier and later first text, and the change in the engine preemption
+counter. Read the two CSV files in the printed runs directory. With three
+pairs per cell report medians and ranges, avoiding tail percentile claims.
