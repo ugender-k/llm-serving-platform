@@ -28,3 +28,11 @@ kind-smoke:
 	bash scripts/kind-smoke.sh
 metrics-check:
 	python3 scripts/metrics-check.py
+
+.PHONY: kind-load
+kind-load:
+	bash scripts/kind-load.sh
+
+.PHONY: kind-ui
+kind-ui:
+	bash scripts/kind-ui.sh

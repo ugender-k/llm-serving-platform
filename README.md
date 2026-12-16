@@ -4,7 +4,7 @@
 
 How much throughput can continuous batching buy before interactive latency suffers? This local Applied AI project compares Qwen2.5-1.5B-Instruct on a serial Transformers server and vLLM, then exercises rollout and recovery on a single-node kind cluster.
 
-**Validation status** · The CPU server passed a live smoke test and streaming pilot. Main CI passed verification and image publication. Kubernetes rollout and recovery drills still require live validation.
+**Validation status** · The CPU server passed a live smoke test and streaming pilot. Main CI passed verification and image publication. Local kind served Qwen and recovered after pod deletion. A separate CI cluster tested autoscaling, canary promotion and rollback with a lightweight HTTP fixture. [Recovery evidence](docs/failure-analysis.md)
 
 ## CPU pilot
 
