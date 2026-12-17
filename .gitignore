@@ -24,3 +24,6 @@ runs/
 *.tfplan
 *.pem
 crash.log
+/infrastructure/aws/demo-policy.json
+/infrastructure/aws/.terraform.tfstate.lock.info
+/infrastructure/aws/crash.*.log

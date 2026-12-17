@@ -28,3 +28,27 @@ run "reject_open_ssh" {
   }
   expect_failures = [var.client_cidr]
 }
+run "adopt_sdk_launch" {
+  command = plan
+  variables {
+    existing = {
+      name   = "qwen-demo-adopted"
+      ami    = "ami-00000000000000001"
+      subnet = "subnet-00000000000000002"
+      vpc    = "vpc-00000000000000003"
+    }
+  }
+  assert {
+    condition = (
+      aws_instance.demo.ami == var.existing.ami &&
+      aws_instance.demo.subnet_id == var.existing.subnet &&
+      aws_key_pair.lab.key_name == var.existing.name &&
+      aws_security_group.lab.name == var.existing.name &&
+      aws_security_group.lab.vpc_id == var.existing.vpc &&
+      length(data.aws_ami.linux) == 0 &&
+      length(data.aws_subnets.public) == 0 &&
+      length(data.aws_vpc.default) == 0
+    )
+    error_message = "Adoption must preserve original resource identities."
+  }
+}

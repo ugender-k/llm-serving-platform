@@ -1,6 +1,6 @@
 # On-demand Mumbai demo
 
-The public [portfolio](https://ugender-k.github.io/llm-serving-platform/) is independent of AWS. This optional private deployment runs one CPU model without Kubernetes. The 8 GiB host uses a 1024-token context, one active sequence and 128 MiB KV cache. Benchmark figures on the page are local M5 measurements.
+The public [portfolio](https://ugender-k.github.io/llm-serving-platform/) is independent of AWS. This optional private deployment runs one CPU model without Kubernetes. The 8 GiB host uses a 1024-token context, one active sequence and 128 MiB KV cache. The portfolio shows both Mumbai EC2 and local M5 measurements.
 
 ## First session
 
@@ -56,4 +56,29 @@ If this checkout contains an ignored `.local/aws/state.json`, the control script
 
 Use `bash scripts/aws-demo.sh verify` for a short session. It starts a stopped instance, waits for EC2 checks, checks cloud-init and the shutdown timer, then runs the Paris smoke test over SSH. It requests a stop on exit, including after a failed test. Confirm the stopped state in EC2 if the command is interrupted.
 
-For Terraform management, run `bash scripts/aws-demo.sh import` with Terraform installed. This imports the existing resources and displays a plan. Review any replacement or deletion carefully before applying changes. The SDK manifest and private key are local and must stay out of Git.
+### Adopt the existing deployment
+
+From the repository root use the same AWS account that owns the demo.
+The wrapper reads the original AMI, subnet, key, VPC and SSH source from the
+private launch manifest. It verifies the live instance and public key and
+rejects Terraform bindings to unrelated managed resources.
+
+```sh
+bash scripts/aws-demo.sh import
+bash scripts/aws-demo.sh plan
+```
+
+Import resumes from matching local state. The second command only checks
+the bindings and plans. Neither command starts EC2 or applies a plan.
+A nonzero exit can mean the plan detected changes. Inspect the output before
+continuing. A stopped instance has no public IPv4 address, so the adoption
+configuration leaves that property computed. Fresh creates request a public
+address explicitly.
+
+Use the wrapper for subsequent plans. Bare Terraform commands lack the SDK
+launch variables. The imported public key is checked by the wrapper because
+the Terraform provider may omit its material on import. To rotate it, review
+an explicit replacement separately. The original bootstrap content remains
+part of the plan. Keep the manifest, SSH key, state and backups private.
+After intentional destruction the old manifest is historical. Archive it
+before using the fresh-create path.
